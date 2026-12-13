@@ -1,0 +1,3017 @@
+<!DOCTYPE html>
+<html lang="hi"><head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0">
+    <meta name="theme-color" content="#144518">
+    <meta name="description" content="धान भंडारण योजना एवं लागत कैलकुलेटर PWA ऐप - एडिटेबल तारपोलिन दर तालिका, A4 PDF, Excel, 3D पोस्टर और GitHub PWA ZIP जनरेटर">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="धान भंडारण">
+    <title>धान भंडारण योजना एवं लागत कैलकुलेटर (PWA)</title>
+
+    <!-- Tailwind CSS -->
+    <script id="appTwCdn" src="https://cdn.tailwindcss.com"></script>
+
+    <!-- SheetJS for Excel (.xlsx) Export (Offline CSV fallback built-in) -->
+    <script id="appXlsxCdn" src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js" defer="" crossorigin="anonymous"></script>
+
+    <!-- Google Fonts: Noto Sans Devanagari & Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin="">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@500;600;700;800&amp;family=Noto+Sans+Devanagari:wght@400;500;600;700;800;900&amp;display=swap" rel="stylesheet">
+
+    <script id="appTwConfig">
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['"Noto Sans Devanagari"', 'Inter', 'sans-serif']
+                    }
+                }
+            }
+        };
+    </script>
+
+    <style id="appCustomStyles">
+        * { box-sizing: border-box; }
+        body {
+            font-family: 'Noto Sans Devanagari', 'Inter', sans-serif;
+            background-color: #eef2f6;
+            -webkit-tap-highlight-color: transparent;
+            overflow-x: hidden;
+        }
+        input[type="number"]::-webkit-inner-spin-button,
+        input[type="number"]::-webkit-outer-spin-button { opacity: 1; }
+
+        /* Shared Form Field Styles */
+        .field-input {
+            width: 100%;
+            border-radius: 0.7rem;
+            border: 1.5px solid #cbd5e1;
+            background-color: #ffffff;
+            padding: 0.45rem 0.6rem;
+            font-size: 0.94rem;
+            font-weight: 800;
+            color: #0f172a;
+            outline: none;
+            transition: border-color 0.15s, box-shadow 0.15s;
+        }
+        .field-input:focus {
+            border-color: #144518;
+            box-shadow: 0 0 0 3px rgba(20, 69, 24, 0.15);
+        }
+        .field-input-amber:focus {
+            border-color: #d97706;
+            box-shadow: 0 0 0 3px rgba(217, 119, 6, 0.18);
+        }
+        .field-input-blue:focus {
+            border-color: #1d4ed8;
+            box-shadow: 0 0 0 3px rgba(29, 78, 216, 0.18);
+        }
+        .field-select {
+            width: 100%;
+            border-radius: 0.55rem;
+            border: 1px solid #cbd5e1;
+            background-color: #f8fafc;
+            padding: 0.3rem 0.42rem;
+            font-size: 0.72rem;
+            font-weight: 700;
+            color: #1e293b;
+            outline: none;
+            cursor: pointer;
+        }
+        .field-label {
+            display: block;
+            font-size: 0.73rem;
+            font-weight: 800;
+            color: #334155;
+            line-height: 1.25;
+        }
+        .field-hint {
+            display: block;
+            font-size: 0.67rem;
+            font-weight: 600;
+            color: #64748b;
+            line-height: 1.2;
+        }
+        .field-badge {
+            font-size: 0.75rem;
+            font-weight: 900;
+            white-space: nowrap;
+        }
+        .input-card {
+            background: #ffffff;
+            border-radius: 1rem;
+            border: 1px solid #cbd5e1;
+            box-shadow: 0 2px 8px rgba(15, 23, 42, 0.05);
+            overflow: hidden;
+        }
+
+        /* Layout Mode 1: ROWS (Vertical 1 -> 2 -> 3, Left -> Right Fields) */
+        #inputsContainer[data-layout="rows"] {
+            display: flex;
+            flex-direction: column;
+            gap: 0.85rem;
+        }
+        #inputsContainer[data-layout="rows"] .fields-grid-paddy,
+        #inputsContainer[data-layout="rows"] .fields-grid-dunnage,
+        #inputsContainer[data-layout="rows"] .fields-grid-tarp {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 0.6rem;
+            padding: 0.8rem;
+        }
+        @media (min-width: 640px) {
+            #inputsContainer[data-layout="rows"] .fields-grid-paddy { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+            #inputsContainer[data-layout="rows"] .fields-grid-dunnage { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+            #inputsContainer[data-layout="rows"] .fields-grid-tarp { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+        }
+        @media (min-width: 1024px) {
+            #inputsContainer[data-layout="rows"] .fields-grid-paddy { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+            #inputsContainer[data-layout="rows"] .fields-grid-dunnage { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+            #inputsContainer[data-layout="rows"] .fields-grid-tarp { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+        }
+        @media (min-width: 1280px) {
+            #inputsContainer[data-layout="rows"] .fields-grid-paddy { grid-template-columns: repeat(9, minmax(0, 1fr)); }
+        }
+        #inputsContainer[data-layout="rows"] .field-item {
+            background: #f8fafc;
+            border: 1px solid #e2e8f0;
+            border-radius: 0.78rem;
+            padding: 0.55rem 0.6rem;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            gap: 0.3rem;
+        }
+        #inputsContainer[data-layout="rows"] .field-control { display: flex; flex-direction: column; gap: 0.28rem; }
+        #inputsContainer[data-layout="rows"] .field-meta { display: flex; align-items: center; justify-content: space-between; gap: 0.2rem; min-height: 1rem; }
+        #inputsContainer[data-layout="rows"] .field-item.hl-green { background: #f0fdf4; border-color: #86efac; }
+        #inputsContainer[data-layout="rows"] .field-item.hl-amber { background: #fffbeb; border-color: #fcd34d; }
+        #inputsContainer[data-layout="rows"] .field-item.hl-blue { background: #eff6ff; border-color: #93c5fd; }
+        @media (max-width: 639px) {
+            #inputsContainer[data-layout="rows"] .field-item.mob-span-2 { grid-column: span 2; }
+        }
+
+        /* Layout Mode 2: TABLE (Left Label -> Middle Input -> Right Output) */
+        #inputsContainer[data-layout="table"] {
+            display: flex;
+            flex-direction: column;
+            gap: 0.85rem;
+        }
+        #inputsContainer[data-layout="table"] .fields-grid-paddy,
+        #inputsContainer[data-layout="table"] .fields-grid-dunnage,
+        #inputsContainer[data-layout="table"] .fields-grid-tarp {
+            display: flex;
+            flex-direction: column;
+        }
+        #inputsContainer[data-layout="table"] .field-item {
+            display: grid;
+            grid-template-columns: minmax(115px, 1.3fr) minmax(150px, 1fr) minmax(95px, 0.7fr);
+            align-items: center;
+            gap: 0.65rem;
+            padding: 0.55rem 0.9rem;
+            border-bottom: 1px solid #e2e8f0;
+            background: #ffffff;
+        }
+        #inputsContainer[data-layout="table"] .field-item:nth-child(even) { background: #f8fafc; }
+        #inputsContainer[data-layout="table"] .field-item:last-child { border-bottom: none; }
+        #inputsContainer[data-layout="table"] .field-item.hl-green { background: #f0fdf4; }
+        #inputsContainer[data-layout="table"] .field-item.hl-amber { background: #fffbeb; }
+        #inputsContainer[data-layout="table"] .field-item.hl-blue { background: #eff6ff; }
+        #inputsContainer[data-layout="table"] .field-label { font-size: 0.83rem; }
+        #inputsContainer[data-layout="table"] .field-control { display: flex; flex-direction: row; align-items: center; gap: 0.35rem; }
+        #inputsContainer[data-layout="table"] .field-control .field-input { text-align: right; }
+        #inputsContainer[data-layout="table"] .field-meta { text-align: right; display: flex; flex-direction: column; align-items: flex-end; }
+        @media (max-width: 639px) {
+            #inputsContainer[data-layout="table"] .field-item {
+                grid-template-columns: 1fr 140px;
+                gap: 0.25rem 0.5rem;
+                padding: 0.5rem 0.7rem;
+            }
+            #inputsContainer[data-layout="table"] .field-control { flex-direction: column; align-items: stretch; grid-row: span 2; }
+            #inputsContainer[data-layout="table"] .field-meta { flex-direction: row; align-items: center; gap: 0.35rem; text-align: left; }
+        }
+
+        /* Layout Mode 3: COLUMNS (Side-by-Side 3 Cards) */
+        #inputsContainer[data-layout="columns"] {
+            display: flex;
+            flex-direction: row;
+            gap: 0.8rem;
+            overflow-x: auto;
+            scroll-snap-type: x mandatory;
+            padding-bottom: 0.4rem;
+        }
+        #inputsContainer[data-layout="columns"] .input-card {
+            min-width: 310px;
+            flex: 0 0 88vw;
+            max-width: 390px;
+            scroll-snap-align: start;
+        }
+        @media (min-width: 1024px) {
+            #inputsContainer[data-layout="columns"] {
+                display: grid;
+                grid-template-columns: repeat(3, minmax(0, 1fr));
+                overflow-x: visible;
+                align-items: start;
+            }
+            #inputsContainer[data-layout="columns"] .input-card { min-width: 0; max-width: none; flex: initial; }
+        }
+        #inputsContainer[data-layout="columns"] .fields-grid-paddy,
+        #inputsContainer[data-layout="columns"] .fields-grid-dunnage,
+        #inputsContainer[data-layout="columns"] .fields-grid-tarp {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 0.58rem;
+            padding: 0.78rem;
+        }
+        #inputsContainer[data-layout="columns"] .field-item { display: flex; flex-direction: column; gap: 0.24rem; }
+        #inputsContainer[data-layout="columns"] .field-item.col-wide {
+            grid-column: span 2;
+            background: #f8fafc;
+            border: 1px solid #e2e8f0;
+            border-radius: 0.72rem;
+            padding: 0.5rem 0.6rem;
+        }
+        #inputsContainer[data-layout="columns"] .field-item.col-wide.hl-green { background: #f0fdf4; border-color: #86efac; }
+        #inputsContainer[data-layout="columns"] .field-item.col-wide.hl-amber { background: #fffbeb; border-color: #fcd34d; }
+        #inputsContainer[data-layout="columns"] .field-item.col-wide.hl-blue { background: #eff6ff; border-color: #93c5fd; }
+        #inputsContainer[data-layout="columns"] .field-control { display: flex; flex-direction: column; gap: 0.25rem; }
+        #inputsContainer[data-layout="columns"] .field-meta { display: flex; justify-content: space-between; align-items: center; gap: 0.25rem; }
+
+        /* Mobile Tab Visibility (<768px) */
+        @media (max-width: 767px) {
+            .mob-tab-panel { display: none; }
+            .mob-tab-panel.mob-active { display: block; }
+        }
+
+        /* Print Protection & A4 Layout */
+        @page { size: A4 portrait; margin: 8mm; }
+        @media print {
+            .no-print { display: none !important; }
+            body.is-locked #appShell { display: none !important; }
+            body { background: #ffffff !important; padding: 0 !important; }
+            .mob-tab-panel { display: block !important; }
+            .print-avoid { break-inside: avoid; page-break-inside: avoid; }
+        }
+    </style>
+<link rel="manifest" href="./manifest.json"><link rel="apple-touch-icon" href="./icon-192.png"></head>
+<body class="text-slate-800 is-locked">
+
+    <!-- ============================================================
+         AUTH / LOGIN LOCK SCREEN (Includes Direct GitHub ZIP Button)
+         ============================================================ -->
+    <div id="authOverlay" class="fixed inset-0 z-50 bg-gradient-to-br from-[#0b290e] via-[#144518] to-[#1d5e24] flex items-center justify-center p-4 overflow-y-auto no-print">
+        <div class="w-full max-w-md bg-white rounded-3xl shadow-2xl border-2 border-[#d4af37] overflow-hidden my-auto">
+            <div class="bg-[#144518] text-white px-6 py-5 text-center border-b-2 border-[#d4af37]">
+                <div class="w-14 h-14 mx-auto bg-[#ffe600] text-[#144518] rounded-2xl flex items-center justify-center shadow-lg border border-amber-500 mb-3">
+                    <svg class="w-8 h-8" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"></path>
+                    </svg>
+                </div>
+                <h1 class="text-lg sm:text-xl font-black text-[#ffe600]">धान भंडारण योजना कैलकुलेटर</h1>
+                <p class="text-xs text-emerald-100 mt-0.5">सुरक्षित एडमिन लॉगिन • PWA मोबाइल ऐप</p>
+            </div>
+
+            <form id="loginForm" onsubmit="handleLogin(event)" class="p-5 sm:p-6 space-y-3.5">
+                <!-- Prominent Direct 1-Click GitHub PWA ZIP Download at Top of Screen -->
+                <div class="bg-indigo-50 border-2 border-indigo-200 rounded-2xl p-3 space-y-1.5 text-center">
+                    <div class="text-[11px] font-extrabold text-indigo-900">GitHub Pages / मोबाइल ऐप होस्टिंग पैकेज</div>
+                    <button type="button" onclick="downloadGitHubZip()" class="w-full bg-indigo-600 hover:bg-indigo-700 text-white font-black text-xs sm:text-sm py-3 px-4 rounded-xl shadow-md flex items-center justify-center gap-2 transition" fdprocessedid="qz8tk">
+                        <span>📦</span>
+                        <span>GitHub PWA ZIP डाउनलोड करें (6 फाइलें)</span>
+                    </button>
+                    <p class="text-[10px] font-semibold text-indigo-700">बिना लॉगिन किए भी तुरंत ZIP डाउनलोड कर अनज़िप करें</p>
+                </div>
+
+                <div>
+                    <label for="loginUser" class="block text-xs font-extrabold text-slate-700 mb-1">यूज़र आईडी (User ID)</label>
+                    <input type="text" id="loginUser" autocomplete="username" value="admin" placeholder="admin" required="" class="w-full rounded-xl border-2 border-slate-300 px-3.5 py-2.5 text-sm font-bold text-slate-900 outline-none focus:border-[#144518]" fdprocessedid="ieqnza">
+                </div>
+
+                <div>
+                    <label for="loginPass" class="block text-xs font-extrabold text-slate-700 mb-1">पासवर्ड (Password)</label>
+                    <div class="relative">
+                        <input type="password" id="loginPass" autocomplete="current-password" placeholder="पासवर्ड डालें (dhan@2026)" required="" class="w-full rounded-xl border-2 border-slate-300 px-3.5 py-2.5 pr-11 text-sm font-bold text-slate-900 outline-none focus:border-[#144518]" fdprocessedid="riwjia">
+                        <button type="button" onclick="togglePasswordVisibility('loginPass', this)" aria-label="पासवर्ड दिखाएँ" class="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-500 hover:text-slate-800 p-1 text-base" fdprocessedid="y70tg">👁️</button>
+                    </div>
+                </div>
+
+                <label class="flex items-center gap-2 text-xs font-bold text-slate-600 cursor-pointer select-none">
+                    <input type="checkbox" id="rememberMe" checked="" class="w-4 h-4 rounded accent-[#144518]">
+                    <span>इस डिवाइस पर लॉगिन याद रखें</span>
+                </label>
+
+                <div id="loginErrorBox" class="hidden bg-red-50 border border-red-300 text-red-700 text-xs font-bold px-3 py-2 rounded-xl"></div>
+
+                <button type="submit" id="loginSubmitBtn" class="w-full bg-[#144518] hover:bg-[#1b5e20] text-[#ffe600] font-black text-sm py-3 rounded-xl shadow-lg border border-[#d4af37] transition" fdprocessedid="mb2nmi">
+                    🔓 लॉगिन करें और ऐप खोलें
+                </button>
+
+                <div class="bg-emerald-50 border border-emerald-200 rounded-xl p-2.5 text-center text-[11px] font-bold text-emerald-900">
+                    डिफ़ॉल्ट आईडी: <span class="bg-white px-1.5 py-0.5 rounded border border-emerald-300 font-mono">admin</span>
+                    &nbsp;•&nbsp;
+                    पासवर्ड: <span class="bg-white px-1.5 py-0.5 rounded border border-emerald-300 font-mono">dhan@2026</span>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- ============================================================
+         MAIN APPLICATION SHELL (Visible After Login)
+         ============================================================ -->
+    <div id="appShell" class="hidden pb-24 md:pb-10">
+
+        <!-- Sticky Top Header -->
+        <header class="bg-gradient-to-r from-[#0f3813] via-[#144518] to-[#1b6523] text-white sticky top-0 z-30 shadow-lg border-b-2 border-[#d4af37] no-print">
+            <div class="max-w-[1440px] mx-auto px-3 sm:px-5 py-2 flex items-center justify-between gap-2">
+                <div class="flex items-center gap-2.5 min-w-0">
+                    <div class="bg-[#ffe600] text-[#144518] p-1.5 rounded-xl shadow flex-shrink-0 border border-amber-600">
+                        <svg class="w-5 h-5 sm:w-6 sm:h-6" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M3 21h18M4 18h16M5 15h14M6 12h12M7 9h10M3 8l9-5 9 5"></path>
+                        </svg>
+                    </div>
+                    <div class="min-w-0">
+                        <h1 class="text-sm sm:text-base font-black text-[#ffe600] truncate">धान भंडारण योजना एवं लागत कैलकुलेटर</h1>
+                        <p class="text-[10px] sm:text-xs text-emerald-100 truncate">लेफ्ट-टू-राइट एंट्री • तारपोलिन दर तालिका • PDF / Excel / 3D पोस्टर</p>
+                    </div>
+                </div>
+
+                <div class="flex items-center gap-1.5 flex-shrink-0">
+                    <button id="installAppBtn" type="button" class="hidden bg-[#ffe600] hover:bg-amber-300 text-[#144518] font-extrabold text-xs px-2.5 py-1.5 rounded-xl shadow">
+                        📲 इंस्टॉल
+                    </button>
+                    <button type="button" onclick="saveCurrentRecord()" class="bg-[#ffe600] hover:bg-amber-300 text-[#144518] text-xs px-2.5 py-1.5 sm:py-2 rounded-xl font-black shadow transition">
+                        💾 सेव
+                    </button>
+                    <button type="button" onclick="downloadGitHubZip()" title="GitHub Pages के लिए पूरी PWA ZIP डाउनलोड करें" class="hidden md:inline-flex items-center gap-1 bg-indigo-600 hover:bg-indigo-700 text-white text-xs px-2.5 py-2 rounded-xl font-extrabold shadow border border-indigo-400/50 transition">
+                        📦 GitHub ZIP
+                    </button>
+                    <button type="button" onclick="openExportModal()" class="bg-white/15 hover:bg-white/25 text-white text-xs px-2.5 py-1.5 sm:py-2 rounded-xl font-bold border border-white/25 transition">
+                        📤 एक्सपोर्ट
+                    </button>
+                    <button type="button" onclick="resetDefaults()" title="डिफ़ॉल्ट मान" class="hidden sm:inline-flex bg-white/15 hover:bg-white/25 text-white text-xs px-2.5 py-2 rounded-xl font-bold border border-white/20 transition">
+                        🔄 रीसेट
+                    </button>
+                    <button type="button" onclick="openAuthSettings()" title="आईडी / पासवर्ड बदलें" class="bg-white/15 hover:bg-white/25 text-white text-xs px-2 py-1.5 sm:py-2 rounded-xl font-bold border border-white/20 transition">
+                        🔐
+                    </button>
+                    <button type="button" onclick="logoutApp()" title="लॉक करें" class="hidden sm:inline-flex bg-red-600/85 hover:bg-red-700 text-white text-xs px-2.5 py-2 rounded-xl font-bold transition">
+                        🚪 लॉक
+                    </button>
+                </div>
+            </div>
+
+            <!-- Mobile Compact Live KPI Strip -->
+            <div class="md:hidden bg-[#0e3211] border-t border-emerald-700/60 px-3 py-1.5 flex items-center justify-between text-[11px]">
+                <div><span class="text-emerald-200">धान:</span> <strong id="mobStripBags" class="text-white">3,000 बोरी</strong> <span id="mobStripQtl" class="text-emerald-300">(1,200.0 क्विं.)</span></div>
+                <div><span class="text-emerald-200">कुल:</span> <strong id="mobStripTotal" class="text-[#ffe600] text-xs">₹32,284</strong></div>
+            </div>
+        </header>
+
+        <main class="max-w-[1440px] mx-auto px-3 sm:px-5 pt-3.5 space-y-4">
+
+            <!-- Desktop KPI Strip -->
+            <section class="hidden md:grid grid-cols-4 gap-3 no-print">
+                <div class="bg-white rounded-2xl p-3 shadow-sm border-l-4 border-[#1b7a28]">
+                    <div class="text-[11px] font-bold text-slate-500 flex justify-between">
+                        <span id="kpiBagsTitle">कुल धान बोरियां</span>
+                        <span id="kpiLayersTag" class="text-[#1b7a28] bg-emerald-50 px-1.5 py-0.5 rounded font-extrabold">15 परत (15 फीट)</span>
+                    </div>
+                    <div id="kpiTotalBags" class="text-2xl font-black text-slate-900 mt-0.5">3,000 बोरी</div>
+                    <div id="kpiTotalWeight" class="text-xs font-semibold text-emerald-700">1,200.0 क्विंटल (120.00 टन)</div>
+                </div>
+
+                <div class="bg-white rounded-2xl p-3 shadow-sm border-l-4 border-amber-500">
+                    <div class="text-[11px] font-bold text-slate-500 flex justify-between">
+                        <span>सीमेंट बोरी व भूसा</span>
+                        <span id="kpiBhusaCostTag" class="text-amber-800 bg-amber-50 px-1.5 py-0.5 rounded font-extrabold">डनेज: ₹12,500</span>
+                    </div>
+                    <div id="kpiCementBags" class="text-2xl font-black text-amber-700 mt-0.5">400 बोरी</div>
+                    <div id="kpiBhusaQty" class="text-xs font-semibold text-slate-600">20.00 क्विंटल (2.00 टन) भूसा</div>
+                </div>
+
+                <div class="bg-white rounded-2xl p-3 shadow-sm border-l-4 border-blue-600">
+                    <div class="text-[11px] font-bold text-slate-500 flex justify-between">
+                        <span id="kpiTarpTitle">तारपोलिन (1 नग)</span>
+                        <span id="kpiTarpCostTag" class="text-blue-800 bg-blue-50 px-1.5 py-0.5 rounded font-extrabold">₹10,784</span>
+                    </div>
+                    <div id="kpiTarpDim" class="text-lg font-black text-blue-800 mt-0.5 truncate">60x60 • 150 GSM</div>
+                    <div id="kpiTarpSub" class="text-xs font-semibold text-slate-600 truncate">PREMIUM • HDPE</div>
+                </div>
+
+                <div class="bg-gradient-to-br from-[#144518] to-[#1e6b25] text-white rounded-2xl p-3 shadow-md border border-[#d4af37]">
+                    <div class="text-[11px] font-bold text-emerald-200 flex justify-between">
+                        <span id="kpiTotalTitle">कुल अनुमानित लागत</span>
+                        <span id="kpiStackBadge" class="bg-[#ffe600] text-[#144518] px-1.5 py-0.5 rounded font-extrabold">1 स्टैक</span>
+                    </div>
+                    <div id="kpiGrandTotal" class="text-2xl font-black text-[#ffe600] mt-0.5">₹32,284</div>
+                    <div id="kpiPerUnit" class="text-xs font-semibold text-emerald-100">₹10.76/बोरी • ₹26.90/क्विं.</div>
+                </div>
+            </section>
+
+            <!-- Desktop Quick Jump Bar -->
+            <div class="hidden md:flex items-center justify-between gap-2 bg-white/80 px-3.5 py-2 rounded-2xl border border-slate-200 text-xs font-bold no-print">
+                <div class="flex items-center gap-1.5">
+                    <a href="#panel-calc" class="px-3 py-1 rounded-lg bg-emerald-50 text-emerald-900 hover:bg-emerald-100">🧮 कैलकुलेटर</a>
+                    <a href="#panel-table" class="px-3 py-1 rounded-lg bg-slate-100 text-slate-800 hover:bg-slate-200">📊 लागत तालिका</a>
+                    <a href="#panel-poster" class="px-3 py-1 rounded-lg bg-blue-50 text-blue-900 hover:bg-blue-100">🖼️ 3D पोस्टर</a>
+                    <a href="#panel-records" class="px-3 py-1 rounded-lg bg-amber-50 text-amber-900 hover:bg-amber-100">📁 रिकॉर्ड्स (<span id="deskRecCount">0</span>)</a>
+                </div>
+                <div class="flex items-center gap-1.5">
+                    <button type="button" onclick="downloadA4PDF()" class="bg-rose-600 hover:bg-rose-700 text-white px-2.5 py-1 rounded-lg font-extrabold">📄 A4 PDF</button>
+                    <button type="button" onclick="downloadExcel()" class="bg-emerald-700 hover:bg-emerald-800 text-white px-2.5 py-1 rounded-lg font-extrabold">📊 Excel</button>
+                    <button type="button" onclick="sharePDFWhatsApp()" class="bg-green-600 hover:bg-green-700 text-white px-2.5 py-1 rounded-lg font-extrabold">💬 WhatsApp</button>
+                </div>
+            </div>
+
+            <!-- ====================================================
+                 TAB 1: CALCULATOR INPUTS
+                 ==================================================== -->
+            <section id="panel-calc" class="mob-tab-panel mob-active space-y-3.5 no-print">
+
+                <!-- Layout Switcher + Center Name + Mobile Reset/ZIP -->
+                <div class="bg-white rounded-2xl px-3 py-2.5 shadow-sm border border-slate-200 flex flex-wrap items-center justify-between gap-2">
+                    <div class="flex flex-wrap items-center gap-1.5">
+                        <span class="text-xs font-extrabold text-slate-700">लेआउट:</span>
+                        <div class="inline-flex rounded-xl bg-slate-100 p-0.5 border border-slate-200">
+                            <button type="button" onclick="setLayoutMode('rows')" id="btnLayoutRows" class="px-2.5 py-1.5 rounded-lg text-[11px] sm:text-xs font-extrabold bg-[#144518] text-[#ffe600]">☰ रो (L→R)</button>
+                            <button type="button" onclick="setLayoutMode('table')" id="btnLayoutTable" class="px-2.5 py-1.5 rounded-lg text-[11px] sm:text-xs font-bold text-slate-700">📋 टेबल</button>
+                            <button type="button" onclick="setLayoutMode('columns')" id="btnLayoutColumns" class="px-2.5 py-1.5 rounded-lg text-[11px] sm:text-xs font-bold text-slate-700">◫ 3-कॉलम</button>
+                        </div>
+                        <button type="button" onclick="resetDefaults()" class="sm:hidden bg-slate-100 text-slate-700 text-[11px] font-bold px-2 py-1.5 rounded-xl border border-slate-200">🔄 रीसेट</button>
+                        <button type="button" onclick="downloadGitHubZip()" class="md:hidden bg-indigo-600 text-white text-[11px] font-extrabold px-2.5 py-1.5 rounded-xl shadow">📦 ZIP</button>
+                    </div>
+                    <div class="flex items-center gap-2 flex-1 sm:flex-initial min-w-[200px] sm:min-w-[290px]">
+                        <label for="centerName" class="text-xs font-bold text-slate-600 whitespace-nowrap">केंद्र / समिति:</label>
+                        <input type="text" id="centerName" placeholder="वैकल्पिक नाम लिखें" oninput="calculateAll()" class="w-full rounded-xl border border-slate-300 bg-slate-50 focus:bg-white px-3 py-1.5 text-xs font-bold text-slate-800 outline-none focus:border-[#144518]">
+                    </div>
+                </div>
+
+                <!-- 3 Vertical Cards Container -->
+                <div id="inputsContainer" data-layout="rows">
+
+                    <!-- SECTION 1: धान स्टैक संरचना एवं हमाल -->
+                    <div class="input-card border-emerald-300">
+                        <div class="bg-[#144518] text-white px-3.5 py-2 flex flex-wrap items-center justify-between gap-1.5">
+                            <h2 class="font-extrabold text-sm sm:text-base flex items-center gap-2">
+                                <span class="bg-[#ffe600] text-[#144518] w-6 h-6 rounded-full flex items-center justify-center text-xs font-black">1</span>
+                                🌾 धान स्टैक संरचना एवं हमाल
+                            </h2>
+                            <div class="flex flex-wrap items-center gap-1.5 text-[11px] font-bold">
+                                <span class="bg-white/15 px-2 py-0.5 rounded-md">1 पट: <strong id="hdrOnePat" class="text-[#ffe600]">20 × 15 = 300</strong></span>
+                                <span id="hdrTotalPaddy" class="bg-[#ffe600] text-[#144518] px-2 py-0.5 rounded-md font-black">3,000 बोरी (1,200.0 क्विं.)</span>
+                                <span id="hdrHamalBadge" class="bg-emerald-950/70 border border-emerald-400/50 text-emerald-100 px-2 py-0.5 rounded-md">हमाल: ₹9,000</span>
+                            </div>
+                        </div>
+
+                        <div class="fields-grid-paddy">
+                            <div class="field-item">
+                                <label for="standingBags" class="field-label">खड़ी बोरियां</label>
+                                <div class="field-control">
+                                    <input type="number" id="standingBags" value="12" min="1" max="50" oninput="calculateAll()" class="field-input">
+                                </div>
+                                <div class="field-meta"><span class="field-hint">1 पट आधार (12)</span></div>
+                            </div>
+
+                            <div class="field-item">
+                                <label for="layingBags" class="field-label">बेड़ी बोरियां</label>
+                                <div class="field-control">
+                                    <input type="number" id="layingBags" value="8" min="0" max="50" oninput="calculateAll()" class="field-input">
+                                </div>
+                                <div class="field-meta"><span class="field-hint">1 पट आधार (8)</span></div>
+                            </div>
+
+                            <div class="field-item hl-green">
+                                <label class="field-label text-emerald-900">1 पट आधार (12+8)</label>
+                                <div class="field-control">
+                                    <div id="roPatBase" class="field-input bg-emerald-100/80 border-emerald-400 text-emerald-950 text-center select-none">20 बोरी</div>
+                                </div>
+                                <div class="field-meta"><span class="field-hint text-emerald-800">ऑटो योग</span></div>
+                            </div>
+
+                            <div class="field-item">
+                                <label for="totalLayers" class="field-label">कुल परत / ऊँचाई</label>
+                                <div class="field-control">
+                                    <input type="number" id="totalLayers" value="15" min="1" max="35" oninput="calculateAll()" class="field-input">
+                                </div>
+                                <div class="field-meta"><span id="hintOnePatFull" class="field-hint text-emerald-800 font-bold">1 पट = 300 बोरी</span></div>
+                            </div>
+
+                            <div class="field-item">
+                                <label for="totalRows" class="field-label">कुल पट / रो (संख्या)</label>
+                                <div class="field-control">
+                                    <input type="number" id="totalRows" value="10" min="1" max="50" oninput="calculateAll()" class="field-input">
+                                </div>
+                                <div class="field-meta"><span id="hintStackBags" class="field-hint font-bold">= 3,000 बोरी</span></div>
+                            </div>
+
+                            <div class="field-item">
+                                <label for="paddyBagWeight" class="field-label">1 बोरी वजन (किग्रा)</label>
+                                <div class="field-control">
+                                    <input type="number" id="paddyBagWeight" value="40" min="1" max="100" oninput="calculateAll()" class="field-input">
+                                </div>
+                                <div class="field-meta"><span id="hintStackQtl" class="field-hint">= 1,200.0 क्विं.</span></div>
+                            </div>
+
+                            <div class="field-item">
+                                <label for="layerHeightFt" class="field-label">1 परत ऊँचाई (फीट)</label>
+                                <div class="field-control">
+                                    <input type="number" step="0.1" id="layerHeightFt" value="1.0" min="0.2" max="3" oninput="calculateAll()" class="field-input">
+                                </div>
+                                <div class="field-meta"><span id="hintHeightFt" class="field-hint">ऊँचाई: 15 फीट</span></div>
+                            </div>
+
+                            <div class="field-item hl-green">
+                                <label for="stackCount" class="field-label text-emerald-900">कुल स्टैक (संख्या)</label>
+                                <div class="field-control">
+                                    <input type="number" id="stackCount" value="1" min="1" max="200" oninput="calculateAll()" class="field-input border-emerald-500">
+                                </div>
+                                <div class="field-meta"><span id="hintAllStacks" class="field-hint text-emerald-800">1 स्टैक</span></div>
+                            </div>
+
+                            <!-- Stacking / Chhalni Hamal (Moved inside Paddy Section 1) -->
+                            <div class="field-item hl-green mob-span-2 col-wide">
+                                <label for="hamalRateInput" class="field-label text-emerald-950">स्टैकिंग / छलनी हमाल</label>
+                                <div class="field-control">
+                                    <select id="hamalRateMode" onchange="handleHamalModeSwitch()" class="field-select border-emerald-300 text-emerald-950">
+                                        <option value="per_bag" selected="">₹ / धान बोरी</option>
+                                        <option value="lumpsum">एकमुश्त (₹)</option>
+                                    </select>
+                                    <input type="number" step="0.5" id="hamalRateInput" value="3" min="0" oninput="calculateAll()" class="field-input border-emerald-500">
+                                </div>
+                                <div class="field-meta">
+                                    <span id="hamalCaption" class="field-hint text-emerald-800">₹3 × 3,000</span>
+                                    <span id="hamalTotalBadge" class="field-badge text-emerald-950">₹9,000</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- SECTION 2: सीमेंट बोरी डनेज, भूसा व परिवहन (हमाल रहित) -->
+                    <div class="input-card border-amber-300">
+                        <div class="bg-amber-600 text-white px-3.5 py-2 flex flex-wrap items-center justify-between gap-1.5">
+                            <h2 class="font-extrabold text-sm sm:text-base flex items-center gap-2">
+                                <span class="bg-white text-amber-800 w-6 h-6 rounded-full flex items-center justify-center text-xs font-black">2</span>
+                                🧱 सीमेंट बोरी डनेज, भूसा व परिवहन
+                            </h2>
+                            <div class="flex flex-wrap items-center gap-1.5 text-[11px] font-bold">
+                                <span class="bg-amber-900/40 px-2 py-0.5 rounded-md">भूसा: <strong id="hdrBhusaQty">20.00 क्विं.</strong></span>
+                                <span id="hdrDunnageSub" class="bg-white text-amber-900 px-2 py-0.5 rounded-md font-black">उप-योग: ₹12,500</span>
+                            </div>
+                        </div>
+
+                        <div class="fields-grid-dunnage">
+                            <div class="field-item hl-amber">
+                                <label for="cementBags" class="field-label text-amber-950">सीमेंट बोरी (संख्या)</label>
+                                <div class="field-control">
+                                    <input type="number" id="cementBags" value="400" min="0" oninput="calculateAll()" class="field-input field-input-amber border-amber-500">
+                                </div>
+                                <div class="field-meta"><span class="field-hint text-amber-800">डिफ़ॉल्ट: 400</span></div>
+                            </div>
+
+                            <div class="field-item">
+                                <label for="bhusaPerBagKg" class="field-label">भूसा / बोरी (किग्रा)</label>
+                                <div class="field-control">
+                                    <input type="number" step="0.5" id="bhusaPerBagKg" value="5" min="0" max="50" oninput="calculateAll()" class="field-input field-input-amber">
+                                </div>
+                                <div class="field-meta">
+                                    <span id="hintBhusaKg" class="field-hint">2,000 किग्रा</span>
+                                    <span id="badgeBhusaQtl" class="field-badge text-amber-800">20.0 क्विं.</span>
+                                </div>
+                            </div>
+
+                            <div class="field-item">
+                                <label for="bhusaRatePerTon" class="field-label">भूसा दर (₹ / टन)</label>
+                                <div class="field-control">
+                                    <input type="number" id="bhusaRatePerTon" value="4000" min="0" oninput="calculateAll()" class="field-input field-input-amber">
+                                </div>
+                                <div class="field-meta">
+                                    <span id="hintBhusaQtlRate" class="field-hint">₹400/क्विं.</span>
+                                    <span id="badgeBhusaCost" class="field-badge text-amber-900">₹8,000</span>
+                                </div>
+                            </div>
+
+                            <div class="field-item">
+                                <label for="cementBagCostRate" class="field-label">खाली बोरी दर (₹/नग)</label>
+                                <div class="field-control">
+                                    <input type="number" step="0.5" id="cementBagCostRate" value="0" min="0" oninput="calculateAll()" class="field-input field-input-amber">
+                                </div>
+                                <div class="field-meta">
+                                    <span class="field-hint">कुल राशि</span>
+                                    <span id="badgeCementCost" class="field-badge text-slate-800">₹0</span>
+                                </div>
+                            </div>
+
+                            <div class="field-item hl-amber mob-span-2 col-wide">
+                                <label for="bhusaFillRateInput" class="field-label text-amber-950">भूसा भराई व सिलाई</label>
+                                <div class="field-control">
+                                    <select id="bhusaFillMode" onchange="handleBhusaFillModeSwitch()" class="field-select border-amber-300 text-amber-950">
+                                        <option value="per_bag" selected="">₹ / सीमेंट बोरी</option>
+                                        <option value="lumpsum">एकमुश्त (₹)</option>
+                                    </select>
+                                    <input type="number" step="0.5" id="bhusaFillRateInput" value="5" min="0" oninput="calculateAll()" class="field-input field-input-amber border-amber-400">
+                                </div>
+                                <div class="field-meta">
+                                    <span id="fillCaption" class="field-hint text-amber-800">₹5 × 400</span>
+                                    <span id="badgeFillCost" class="field-badge text-amber-950">₹2,000</span>
+                                </div>
+                            </div>
+
+                            <div class="field-item mob-span-2 col-wide">
+                                <label for="transportCostInput" class="field-label">परिवहन भाड़ा (₹)</label>
+                                <div class="field-control">
+                                    <select id="transportMode" onchange="calculateAll()" class="field-select">
+                                        <option value="lumpsum" selected="">एकमुश्त / स्टैक</option>
+                                        <option value="per_vehicle">प्रति गाड़ी (20 क्विं.)</option>
+                                    </select>
+                                    <input type="number" id="transportCostInput" value="2500" min="0" oninput="calculateAll()" class="field-input field-input-amber">
+                                </div>
+                                <div class="field-meta">
+                                    <span id="transportCaption" class="field-hint">प्रति स्टैक</span>
+                                    <span id="badgeTransportCost" class="field-badge text-slate-900">₹2,500</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- SECTION 3: स्टैक माप एवं तारपोलिन दर तालिका (बिना किसी कंपनी नाम के) -->
+                    <div class="input-card border-blue-300">
+                        <div class="bg-blue-700 text-white px-3.5 py-2 flex flex-wrap items-center justify-between gap-1.5">
+                            <h2 class="font-extrabold text-sm sm:text-base flex items-center gap-2">
+                                <span class="bg-white text-blue-800 w-6 h-6 rounded-full flex items-center justify-center text-xs font-black">3</span>
+                                📐 स्टैक माप एवं तारपोलिन दर तालिका
+                            </h2>
+                            <div class="flex flex-wrap items-center gap-1.5 text-[11px] font-bold">
+                                <span id="hdrTarpDesc" class="bg-blue-950/45 px-2 py-0.5 rounded-md">PREMIUM • HDPE • 60x60 • 150 GSM (1 नग)</span>
+                                <span id="hdrTarpCost" class="bg-white text-blue-900 px-2 py-0.5 rounded-md font-black">₹10,784</span>
+                            </div>
+                        </div>
+
+                        <div class="fields-grid-tarp">
+                            <div class="field-item">
+                                <label for="stackLengthFt" class="field-label">स्टैक लंबाई (फीट)</label>
+                                <div class="field-control">
+                                    <input type="number" step="0.5" id="stackLengthFt" value="40" min="5" oninput="calculateAll()" class="field-input field-input-blue">
+                                </div>
+                                <div class="field-meta"><span id="hintRecLen" class="field-hint">सुझाव: 74 फीट</span></div>
+                            </div>
+
+                            <div class="field-item">
+                                <label for="stackWidthFt" class="field-label">स्टैक चौड़ाई (फीट)</label>
+                                <div class="field-control">
+                                    <input type="number" step="0.5" id="stackWidthFt" value="30" min="5" oninput="calculateAll()" class="field-input field-input-blue">
+                                </div>
+                                <div class="field-meta"><span id="hintRecWid" class="field-hint">सुझाव: 64 फीट</span></div>
+                            </div>
+
+                            <div class="field-item hl-blue">
+                                <label class="field-label text-blue-900">ऊँचाई (भाग 1 से)</label>
+                                <div class="field-control">
+                                    <div id="roHeightBox" class="field-input bg-blue-100/80 border-blue-300 text-blue-950 text-center select-none">15 फीट</div>
+                                </div>
+                                <div class="field-meta"><span id="hintRecArea" class="field-hint text-blue-800">4,736 वर्ग फीट</span></div>
+                            </div>
+
+                            <div class="field-item">
+                                <label for="tarpMarginFt" class="field-label">मार्जिन (फीट)</label>
+                                <div class="field-control">
+                                    <input type="number" step="0.5" id="tarpMarginFt" value="2" min="0" max="15" oninput="calculateAll()" class="field-input field-input-blue">
+                                </div>
+                                <div class="field-meta"><span class="field-hint">मोड़ / दबाव हेतु</span></div>
+                            </div>
+
+                            <div class="field-item mob-span-2">
+                                <label for="miscCostInput" class="field-label">अन्य खर्च (रस्सी/दवा ₹)</label>
+                                <div class="field-control">
+                                    <input type="number" id="miscCostInput" value="0" min="0" oninput="calculateAll()" class="field-input field-input-blue">
+                                </div>
+                                <div class="field-meta"><span class="field-hint">प्रति स्टैक वैकल्पिक</span></div>
+                            </div>
+                        </div>
+
+                        <!-- Tarpaulin Pricing Selector Bar -->
+                        <div class="mx-3 mb-3 p-3 rounded-2xl bg-blue-50/80 border border-blue-200 space-y-2.5">
+                            <div class="flex flex-wrap items-center justify-between gap-2">
+                                <div class="flex flex-wrap items-center gap-1.5">
+                                    <span class="text-xs font-black text-blue-950">गणना मोड:</span>
+                                    <select id="tarpCalcMode" onchange="handleTarpCalcModeChange()" class="rounded-lg border border-blue-300 bg-white px-2.5 py-1 text-xs font-extrabold text-blue-950 outline-none">
+                                        <option value="sheet" selected="">📋 दर तालिका (Size / GSM)</option>
+                                        <option value="per_sqft">📐 ₹ प्रति वर्ग फीट</option>
+                                        <option value="lumpsum">💰 एकमुश्त कीमत (₹)</option>
+                                    </select>
+                                </div>
+                                <div class="flex items-center gap-1.5">
+                                    <label for="tarpQty" class="text-xs font-bold text-blue-900">नग:</label>
+                                    <input type="number" id="tarpQty" value="1" min="1" max="50" oninput="calculateAll()" class="w-16 rounded-lg border border-blue-400 bg-white px-2 py-1 text-xs font-black text-center text-slate-900 outline-none">
+                                </div>
+                            </div>
+
+                            <!-- Mode A: Rate Sheet Controls -->
+                            <div id="tarpSheetControls" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2">
+                                <div>
+                                    <label class="field-label text-blue-950">क्वालिटी</label>
+                                    <select id="tarpGrade" onchange="onGradeChange()" class="field-select mt-0.5 py-2 border-blue-300 bg-white">
+                                        <option value="PREMIUM" selected="">PREMIUM</option>
+                                        <option value="MEDIUM-BLACK">MEDIUM-BLACK</option>
+                                    </select>
+                                </div>
+                                <div>
+                                    <label class="field-label text-blue-950">साइज़ व GSM</label>
+                                    <select id="tarpSizeGsm" onchange="onSizeGsmChange()" class="field-select mt-0.5 py-2 border-blue-300 bg-white"></select>
+                                </div>
+                                <div>
+                                    <label class="field-label text-blue-950">लेयर / प्रकार</label>
+                                    <select id="tarpLayerType" onchange="onLayerTypeChange()" class="field-select mt-0.5 py-2 border-blue-300 bg-white">
+                                        <option value="hdpe" selected="">HDPE</option>
+                                        <option value="multi">MULTILAYER</option>
+                                    </select>
+                                </div>
+                                <div>
+                                    <label class="field-label text-blue-950">वजन WT (किग्रा)</label>
+                                    <input type="number" step="0.01" id="tarpSelWt" min="0" oninput="onWtOrPriceEdit()" class="field-input field-input-blue mt-0.5 text-sm">
+                                </div>
+                                <div>
+                                    <label class="field-label text-blue-950">दर PRICE (₹/किग्रा)</label>
+                                    <input type="number" step="0.5" id="tarpSelPrice" min="0" oninput="onWtOrPriceEdit()" class="field-input field-input-blue mt-0.5 text-sm">
+                                </div>
+                                <div class="col-span-2 sm:col-span-1">
+                                    <label class="field-label text-blue-950">1 नग राशि (₹)</label>
+                                    <div class="flex items-center gap-1 mt-0.5">
+                                        <button type="button" onclick="nudgeTarpUnitValue(-100)" class="px-2 py-2 rounded-lg bg-blue-200 hover:bg-blue-300 text-blue-950 text-xs font-black">-100</button>
+                                        <input type="number" step="0.05" id="tarpSelValue" min="0" oninput="calculateAll()" class="field-input field-input-blue text-sm text-center border-blue-500">
+                                        <button type="button" onclick="nudgeTarpUnitValue(100)" class="px-2 py-2 rounded-lg bg-blue-200 hover:bg-blue-300 text-blue-950 text-xs font-black">+100</button>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Mode B/C: Sqft / Lumpsum Controls -->
+                            <div id="tarpManualControls" class="hidden grid grid-cols-1 sm:grid-cols-3 gap-2 items-end">
+                                <div>
+                                    <label id="tarpManualLabel" for="tarpManualRate" class="field-label text-blue-950">1 पूरे त्रिपाल की कीमत (₹)</label>
+                                    <input type="number" step="0.1" id="tarpManualRate" value="2.0" min="0" oninput="calculateAll()" class="field-input field-input-blue mt-0.5">
+                                </div>
+                                <div class="sm:col-span-2 bg-white border border-blue-200 rounded-xl px-3 py-2 text-xs font-bold text-blue-950 flex justify-between">
+                                    <span id="tarpManualInfo">माप: 74 × 64 फीट = 4,736 वर्ग फीट</span>
+                                    <span id="tarpManualTotal" class="font-black text-blue-800">₹10,784</span>
+                                </div>
+                            </div>
+
+                            <!-- Toggleable Full Interactive Tarpaulin Price Table -->
+                            <div class="pt-1 flex flex-wrap items-center justify-between gap-2">
+                                <button type="button" onclick="toggleRateSheetTable()" class="text-xs font-extrabold text-blue-800 hover:text-blue-950 underline">
+                                    <span id="rateSheetToggleText">▼ पूरी तारपोलिन दर तालिका देखें / सीधे चुनें</span>
+                                </button>
+                                <div id="rateSheetEditBtns" class="hidden flex items-center gap-1.5">
+                                    <button type="button" onclick="toggleRateEditMode()" id="btnToggleEditRates" class="bg-amber-400 hover:bg-amber-300 text-slate-950 text-[11px] font-black px-2.5 py-1 rounded-lg shadow-sm">
+                                        ✎ शीट की दरें बदलें
+                                    </button>
+                                    <button type="button" onclick="resetTarpaulinRates()" class="bg-slate-200 hover:bg-slate-300 text-slate-800 text-[11px] font-bold px-2.5 py-1 rounded-lg">
+                                        ↺ मूल रेट
+                                    </button>
+                                </div>
+                            </div>
+
+                            <div id="rateSheetWrapper" class="hidden grid grid-cols-1 xl:grid-cols-2 gap-3 pt-1">
+                                <!-- PREMIUM Table -->
+                                <div class="overflow-x-auto bg-white rounded-xl border border-slate-300">
+                                    <div class="bg-slate-800 text-[#ffe600] text-center text-xs font-black py-1.5 tracking-wide">PREMIUM (टैप कर चुनें)</div>
+                                    <table class="w-full text-[11px] text-center border-collapse">
+                                        <thead>
+                                            <tr>
+                                                <th colspan="5" class="bg-amber-300 text-slate-950 font-black py-1 border border-slate-300">HDPE</th>
+                                                <th colspan="2" class="bg-sky-200 text-slate-950 font-black py-1 border border-slate-300">MULTILAYER</th>
+                                            </tr>
+                                            <tr class="bg-slate-100 font-extrabold text-slate-800">
+                                                <th class="border border-slate-300 py-1 px-1">SIZE</th>
+                                                <th class="border border-slate-300 py-1 px-1">GSM</th>
+                                                <th class="border border-slate-300 py-1 px-1">WT</th>
+                                                <th class="border border-slate-300 py-1 px-1">PRICE</th>
+                                                <th class="border border-slate-300 py-1 px-1">VALUE</th>
+                                                <th class="border border-slate-300 py-1 px-1">PRICE</th>
+                                                <th class="border border-slate-300 py-1 px-1">VALUE</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody id="tbodyPremium"></tbody>
+                                    </table>
+                                </div>
+
+                                <!-- MEDIUM-BLACK Table -->
+                                <div class="overflow-x-auto bg-white rounded-xl border border-slate-300 self-start">
+                                    <div class="bg-slate-800 text-[#ffe600] text-center text-xs font-black py-1.5 tracking-wide">MEDIUM-BLACK (टैप कर चुनें)</div>
+                                    <table class="w-full text-[11px] text-center border-collapse">
+                                        <thead>
+                                            <tr>
+                                                <th colspan="5" class="bg-amber-300 text-slate-950 font-black py-1 border border-slate-300">HDPE</th>
+                                                <th colspan="2" class="bg-sky-200 text-slate-950 font-black py-1 border border-slate-300">MULTILAYER</th>
+                                            </tr>
+                                            <tr class="bg-slate-100 font-extrabold text-slate-800">
+                                                <th class="border border-slate-300 py-1 px-1">SIZE</th>
+                                                <th class="border border-slate-300 py-1 px-1">GSM</th>
+                                                <th class="border border-slate-300 py-1 px-1">WT</th>
+                                                <th class="border border-slate-300 py-1 px-1">PRICE</th>
+                                                <th class="border border-slate-300 py-1 px-1">VALUE</th>
+                                                <th class="border border-slate-300 py-1 px-1">PRICE</th>
+                                                <th class="border border-slate-300 py-1 px-1">VALUE</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody id="tbodyMediumBlack"></tbody>
+                                    </table>
+                                    <p class="text-[10px] text-slate-500 font-semibold px-3 py-2">नोट: पीले कॉलम HDPE और नीले कॉलम MULTILAYER के लिए हैं। किसी भी राशि पर क्लिक करने से ऊपर तुरंत जुड़ जाएगी।</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                </div>
+            </section>
+
+            <!-- ====================================================
+                 TAB 2: DETAILED COST BREAKDOWN TABLE
+                 ==================================================== -->
+            <section id="panel-table" class="mob-tab-panel bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden print-avoid">
+                <div class="bg-slate-800 text-white px-4 py-2.5 flex flex-wrap items-center justify-between gap-2">
+                    <h3 class="font-extrabold text-sm sm:text-base flex items-center gap-2">
+                        <span>📊 संपूर्ण गणना एवं लागत विवरण तालिका</span>
+                        <span id="tableCenterBadge" class="hidden text-xs bg-[#ffe600] text-slate-950 px-2 py-0.5 rounded-md font-black"></span>
+                    </h3>
+                    <div class="flex flex-wrap items-center gap-1.5 text-[11px] font-bold">
+                        <span class="bg-white/15 px-2 py-0.5 rounded-lg">बोरी: <strong id="unitPerBag" class="text-[#ffe600]">₹10.76</strong></span>
+                        <span class="bg-white/15 px-2 py-0.5 rounded-lg">क्विंटल: <strong id="unitPerQtl" class="text-[#ffe600]">₹26.90</strong></span>
+                        <span class="bg-white/15 px-2 py-0.5 rounded-lg">टन: <strong id="unitPerTon" class="text-[#ffe600]">₹269.04</strong></span>
+                    </div>
+                </div>
+                <div class="overflow-x-auto">
+                    <table class="w-full text-left border-collapse text-xs sm:text-sm">
+                        <thead>
+                            <tr class="bg-slate-100 text-slate-700 border-b border-slate-200">
+                                <th class="py-2 px-2.5 text-center font-extrabold w-9">क्र.</th>
+                                <th class="py-2 px-2.5 font-extrabold">मद / विवरण</th>
+                                <th class="py-2 px-2.5 font-extrabold">मात्रा / सूत्र</th>
+                                <th class="py-2 px-2.5 text-right font-extrabold">दर</th>
+                                <th class="py-2 px-2.5 text-right font-extrabold">1 स्टैक (₹)</th>
+                                <th id="thMultiStack" class="hidden py-2 px-2.5 text-right font-extrabold bg-emerald-50 text-emerald-950">कुल स्टैक (₹)</th>
+                                <th class="py-2 px-2.5 text-right font-extrabold w-24 hidden sm:table-cell">हिस्सा (%)</th>
+                            </tr>
+                        </thead>
+                        <tbody id="costBreakdownBody" class="divide-y divide-slate-200"></tbody>
+                        <tfoot>
+                            <tr class="bg-[#144518] text-white font-black">
+                                <td colspan="4" class="py-2.5 px-3 text-right text-xs sm:text-sm">कुल अनुमानित लागत (महायोग):</td>
+                                <td id="tfSingleTotal" class="py-2.5 px-2.5 text-right text-sm sm:text-base text-[#ffe600]">₹32,284</td>
+                                <td id="tfMultiTotal" class="hidden py-2.5 px-2.5 text-right text-sm sm:text-base bg-[#0c2d0f] text-[#ffe600]">₹32,284</td>
+                                <td class="py-2.5 px-2.5 text-right text-xs hidden sm:table-cell">100%</td>
+                            </tr>
+                        </tfoot>
+                    </table>
+                </div>
+            </section>
+
+            <!-- ====================================================
+                 TAB 3: LIVE 3D INFOGRAPHIC POSTER (1600 x 1100)
+                 ==================================================== -->
+            <section id="panel-poster" class="mob-tab-panel space-y-3 print-avoid">
+                <div class="bg-white rounded-2xl p-3 shadow-sm border border-slate-200 flex flex-wrap items-center justify-between gap-2 no-print">
+                    <div class="flex flex-wrap items-center gap-1.5">
+                        <span class="text-xs font-extrabold text-slate-700">त्रिपाल दृश्य:</span>
+                        <div class="inline-flex rounded-xl bg-slate-100 p-0.5 border border-slate-200">
+                            <button type="button" onclick="setCoverMode('top_drape')" id="btnCoverTop" class="px-2.5 py-1.5 rounded-lg text-xs font-bold bg-blue-700 text-white">ऊपर ढका</button>
+                            <button type="button" onclick="setCoverMode('full_cover')" id="btnCoverFull" class="px-2.5 py-1.5 rounded-lg text-xs font-semibold text-slate-700">पूरा ढका</button>
+                            <button type="button" onclick="setCoverMode('uncovered')" id="btnCoverNone" class="px-2.5 py-1.5 rounded-lg text-xs font-semibold text-slate-700">खुला</button>
+                        </div>
+                    </div>
+                    <div class="flex flex-wrap items-center gap-1.5">
+                        <button type="button" onclick="downloadPosterPNG()" class="bg-[#144518] hover:bg-[#1b5e20] text-[#ffe600] text-xs font-extrabold px-3 py-2 rounded-xl shadow border border-[#d4af37]">📥 PNG पोस्टर</button>
+                        <button type="button" onclick="downloadA4PDF()" class="bg-rose-600 hover:bg-rose-700 text-white text-xs font-extrabold px-3 py-2 rounded-xl shadow">📄 A4 PDF</button>
+                        <button type="button" onclick="sharePDFWhatsApp()" class="bg-green-600 hover:bg-green-700 text-white text-xs font-extrabold px-3 py-2 rounded-xl shadow">💬 WhatsApp</button>
+                        <button type="button" onclick="copyTextSummary()" class="bg-slate-800 hover:bg-slate-900 text-white text-xs font-bold px-3 py-2 rounded-xl shadow">📋 कॉपी</button>
+                    </div>
+                </div>
+
+                <div class="rounded-2xl overflow-hidden bg-white border-2 border-slate-300 shadow-xl">
+                    <canvas id="infographicCanvas" width="1600" height="1100" class="w-full h-auto block"></canvas>
+                </div>
+            </section>
+
+            <!-- ====================================================
+                 TAB 4: SAVED RECORDS MANAGER
+                 ==================================================== -->
+            <section id="panel-records" class="mob-tab-panel bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden no-print">
+                <div class="bg-amber-700 text-white px-4 py-2.5 flex flex-wrap items-center justify-between gap-2">
+                    <h3 class="font-extrabold text-sm sm:text-base flex items-center gap-2">
+                        <span>📁 सेव किए गए रिकॉर्ड्स</span>
+                        <span id="recordsHeaderCount" class="bg-white text-amber-900 text-xs font-black px-2 py-0.5 rounded-full">0</span>
+                    </h3>
+                    <div class="flex items-center gap-1.5">
+                        <button type="button" onclick="saveCurrentRecord()" class="bg-[#ffe600] text-[#144518] text-xs font-black px-2.5 py-1.5 rounded-lg shadow">+ वर्तमान सेव</button>
+                        <button type="button" onclick="downloadExcel()" class="bg-white/20 hover:bg-white/30 text-white text-xs font-bold px-2.5 py-1.5 rounded-lg">📊 Excel</button>
+                    </div>
+                </div>
+                <div id="recordsTotalsBar" class="hidden bg-amber-50 border-b border-amber-200 px-4 py-2 flex flex-wrap items-center justify-between gap-2 text-xs font-extrabold text-amber-950"></div>
+                <div id="recordsList" class="p-3 space-y-2.5"></div>
+            </section>
+
+        </main>
+
+        <!-- Mobile Bottom 4-Tab Navigation Bar -->
+        <nav class="md:hidden fixed bottom-0 inset-x-0 z-30 bg-white border-t border-slate-300 shadow-2xl grid grid-cols-4 no-print">
+            <button type="button" onclick="switchMobileTab('calc')" id="nav-calc" class="py-2.5 flex flex-col items-center gap-0.5 text-[11px] font-black text-[#144518] bg-emerald-50 border-t-2 border-[#144518]">
+                <span class="text-base leading-none">🧮</span><span>कैलकुलेटर</span>
+            </button>
+            <button type="button" onclick="switchMobileTab('table')" id="nav-table" class="py-2.5 flex flex-col items-center gap-0.5 text-[11px] font-bold text-slate-600">
+                <span class="text-base leading-none">📊</span><span>तालिका</span>
+            </button>
+            <button type="button" onclick="switchMobileTab('poster')" id="nav-poster" class="py-2.5 flex flex-col items-center gap-0.5 text-[11px] font-bold text-slate-600">
+                <span class="text-base leading-none">🖼️</span><span>3D पोस्टर</span>
+            </button>
+            <button type="button" onclick="switchMobileTab('records')" id="nav-records" class="py-2.5 flex flex-col items-center gap-0.5 text-[11px] font-bold text-slate-600">
+                <span class="text-base leading-none">📁</span><span>रिकॉर्ड (<span id="mobRecCount">0</span>)</span>
+            </button>
+        </nav>
+    </div>
+
+    <!-- ============================================================
+         MODALS (Export Sheet, GitHub ZIP Download, WhatsApp, Auth Settings)
+         ============================================================ -->
+    <!-- Export Modal -->
+    <div id="exportModal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-end sm:items-center justify-center p-3 no-print" onclick="if(event.target===this) closeModal('exportModal')">
+        <div class="w-full max-w-sm bg-white rounded-3xl p-5 shadow-2xl space-y-2.5 border border-slate-200">
+            <div class="flex items-center justify-between pb-1 border-b border-slate-200">
+                <h3 class="font-black text-base text-slate-900">📤 एक्सपोर्ट एवं डाउनलोड</h3>
+                <button type="button" onclick="closeModal('exportModal')" class="text-slate-500 hover:text-slate-900 text-lg font-bold px-2">✕</button>
+            </div>
+            <button type="button" onclick="closeModal('exportModal'); downloadGitHubZip();" class="w-full bg-indigo-600 hover:bg-indigo-700 text-white font-extrabold text-sm py-2.5 px-4 rounded-xl shadow flex items-center justify-center gap-2">
+                📦 GitHub PWA ZIP डाउनलोड (सभी 6 फाइलें)
+            </button>
+            <button type="button" onclick="closeModal('exportModal'); downloadA4PDF();" class="w-full bg-rose-600 hover:bg-rose-700 text-white font-extrabold text-sm py-2.5 px-4 rounded-xl shadow flex items-center justify-center gap-2">
+                📄 A4 PDF डाउनलोड (डेटा + 3D पोस्टर)
+            </button>
+            <button type="button" onclick="closeModal('exportModal'); sharePDFWhatsApp();" class="w-full bg-green-600 hover:bg-green-700 text-white font-extrabold text-sm py-2.5 px-4 rounded-xl shadow flex items-center justify-center gap-2">
+                💬 WhatsApp पर PDF / विवरण शेयर करें
+            </button>
+            <button type="button" onclick="closeModal('exportModal'); downloadExcel();" class="w-full bg-emerald-700 hover:bg-emerald-800 text-white font-extrabold text-sm py-2.5 px-4 rounded-xl shadow flex items-center justify-center gap-2">
+                📊 Excel (.xlsx / CSV) डाउनलोड करें
+            </button>
+            <div class="grid grid-cols-2 gap-2">
+                <button type="button" onclick="closeModal('exportModal'); downloadPosterPNG();" class="bg-[#144518] text-[#ffe600] font-extrabold text-xs py-2.5 rounded-xl">📥 PNG पोस्टर</button>
+                <button type="button" onclick="closeModal('exportModal'); copyTextSummary();" class="bg-slate-800 text-white font-bold text-xs py-2.5 rounded-xl">📋 विवरण कॉपी</button>
+            </div>
+            <div class="grid grid-cols-2 gap-2 pt-1 border-t border-slate-200">
+                <button type="button" onclick="closeModal('exportModal'); window.print();" class="bg-slate-100 text-slate-800 font-bold text-xs py-2 rounded-xl border border-slate-300">🖨️ प्रिंट करें</button>
+                <button type="button" onclick="closeModal('exportModal'); logoutApp();" class="bg-red-50 text-red-700 font-extrabold text-xs py-2 rounded-xl border border-red-200">🚪 लॉक / लॉगआउट</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- GitHub ZIP Download Fallback & Guide Modal -->
+    <div id="zipModal" class="hidden fixed inset-0 z-50 bg-slate-900/65 backdrop-blur-sm flex items-center justify-center p-3 overflow-y-auto no-print" onclick="if(event.target===this) closeModal('zipModal')">
+        <div class="w-full max-w-md bg-white rounded-3xl p-5 shadow-2xl space-y-3 border-2 border-indigo-500 my-auto">
+            <div class="flex items-center justify-between border-b border-slate-200 pb-2">
+                <h3 class="font-black text-base text-indigo-950">📦 GitHub PWA ZIP तैयार है!</h3>
+                <button type="button" onclick="closeModal('zipModal')" class="text-slate-500 hover:text-slate-900 text-lg font-bold px-2">✕</button>
+            </div>
+            <p class="text-xs font-semibold text-slate-600">
+                यदि डाउनलोड अपने आप शुरू नहीं हुआ हो, तो नीचे दिए गए नीले बटन पर क्लिक करें:
+            </p>
+            <a id="directZipLink" href="#" download="dhan-bhandaran-github-pwa.zip" class="w-full bg-indigo-600 hover:bg-indigo-700 text-white font-black text-sm py-3 px-4 rounded-xl shadow-lg flex items-center justify-center gap-2 transition">
+                ⬇️ dhan-bhandaran-github-pwa.zip सेव करें
+            </a>
+            <button type="button" onclick="shareZipFile()" class="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold text-xs sm:text-sm py-2.5 px-4 rounded-xl shadow flex items-center justify-center gap-2 transition">
+                📤 मोबाइल में ZIP शेयर / Files में सेव करें
+            </button>
+            <div id="zipSizeInfo" class="text-center text-[11px] font-bold text-indigo-800"></div>
+
+            <!-- Individual File Safeguard Downloads -->
+            <div class="bg-slate-50 border border-slate-200 rounded-2xl p-3 space-y-2">
+                <div class="text-[11px] font-extrabold text-slate-700">या अलग-अलग फाइल डाउनलोड करें:</div>
+                <div class="grid grid-cols-2 gap-1.5 text-xs">
+                    <button type="button" onclick="downloadSingleBundleFile('index.html')" class="bg-white hover:bg-slate-100 border border-slate-300 font-bold py-1.5 px-2 rounded-lg text-slate-800">📄 index.html</button>
+                    <button type="button" onclick="downloadSingleBundleFile('manifest.json')" class="bg-white hover:bg-slate-100 border border-slate-300 font-bold py-1.5 px-2 rounded-lg text-slate-800">⚙️ manifest.json</button>
+                    <button type="button" onclick="downloadSingleBundleFile('sw.js')" class="bg-white hover:bg-slate-100 border border-slate-300 font-bold py-1.5 px-2 rounded-lg text-slate-800">⚡ sw.js</button>
+                    <button type="button" onclick="downloadSingleBundleFile('README.md')" class="bg-white hover:bg-slate-100 border border-slate-300 font-bold py-1.5 px-2 rounded-lg text-slate-800">📘 README.md</button>
+                    <button type="button" onclick="downloadSingleBundleFile('icon-192.png')" class="bg-white hover:bg-slate-100 border border-slate-300 font-bold py-1.5 px-2 rounded-lg text-slate-800">🖼️ icon-192.png</button>
+                    <button type="button" onclick="downloadSingleBundleFile('icon-512.png')" class="bg-white hover:bg-slate-100 border border-slate-300 font-bold py-1.5 px-2 rounded-lg text-slate-800">🖼️ icon-512.png</button>
+                </div>
+                <div class="pt-1.5 border-t border-slate-200">
+                    <div class="text-[10px] font-extrabold text-slate-600 mb-1">यदि ब्राउज़र डाउनलोड रोके, तो सीधे कोड कॉपी कर GitHub में पेस्ट करें:</div>
+                    <div class="grid grid-cols-4 gap-1 text-[10px]">
+                        <button type="button" onclick="copySingleBundleFile('index.html')" class="bg-amber-50 hover:bg-amber-100 border border-amber-300 font-extrabold py-1 px-1 rounded-lg text-amber-950">📋 HTML</button>
+                        <button type="button" onclick="copySingleBundleFile('manifest.json')" class="bg-amber-50 hover:bg-amber-100 border border-amber-300 font-extrabold py-1 px-1 rounded-lg text-amber-950">📋 JSON</button>
+                        <button type="button" onclick="copySingleBundleFile('sw.js')" class="bg-amber-50 hover:bg-amber-100 border border-amber-300 font-extrabold py-1 px-1 rounded-lg text-amber-950">📋 SW.JS</button>
+                        <button type="button" onclick="copySingleBundleFile('README.md')" class="bg-amber-50 hover:bg-amber-100 border border-amber-300 font-extrabold py-1 px-1 rounded-lg text-amber-950">📋 README</button>
+                    </div>
+                </div>
+            </div>
+
+            <ol class="text-[11px] font-semibold text-slate-700 bg-emerald-50 border border-emerald-200 rounded-2xl p-3 space-y-1 list-decimal list-inside">
+                <li>डाउनलोड की गई ZIP फ़ाइल को <strong>Extract (अनज़िप)</strong> करें।</li>
+                <li>GitHub पर नई <strong>Public</strong> Repository बनाएँ और सभी 6 फाइलें अपलोड करें।</li>
+                <li><strong>Settings → Pages</strong> में Branch: <strong>main</strong> व <strong>/(root)</strong> चुनकर <strong>Save</strong> करें।</li>
+                <li>1–2 मिनट में मिले लिंक को मोबाइल Chrome में खोलकर <strong>Install App</strong> दबाएँ।</li>
+            </ol>
+        </div>
+    </div>
+
+    <!-- WhatsApp Fallback Modal -->
+    <div id="waModal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-3 no-print" onclick="if(event.target===this) closeModal('waModal')">
+        <div class="w-full max-w-sm bg-white rounded-3xl p-5 shadow-2xl space-y-3 border border-slate-200">
+            <h3 class="font-black text-base text-green-800">💬 WhatsApp शेयर</h3>
+            <p class="text-xs font-semibold text-slate-600">
+                आपकी <strong>A4 PDF</strong> डाउनलोड कर दी गई है और पूरा टेक्स्ट विवरण कॉपी हो गया है। नीचे बटन से WhatsApp खोलकर PDF अटैच या विवरण पेस्ट करें।
+            </p>
+            <div class="flex gap-2">
+                <a id="waOpenLink" href="https://wa.me/" target="_blank" rel="noopener" class="flex-1 bg-green-600 hover:bg-green-700 text-white text-center font-black text-xs py-2.5 rounded-xl shadow">💬 WhatsApp खोलें</a>
+                <button type="button" onclick="closeModal('waModal')" class="bg-slate-200 text-slate-800 font-bold text-xs px-4 py-2.5 rounded-xl">बंद करें</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Change Credentials Modal -->
+    <div id="authSettingsModal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-3 no-print" onclick="if(event.target===this) closeModal('authSettingsModal')">
+        <form onsubmit="saveNewCredentials(event)" class="w-full max-w-sm bg-white rounded-3xl p-5 shadow-2xl space-y-3 border border-slate-200">
+            <div class="flex items-center justify-between border-b border-slate-200 pb-2">
+                <h3 class="font-black text-base text-slate-900">🔐 आईडी / पासवर्ड बदलें</h3>
+                <button type="button" onclick="closeModal('authSettingsModal')" class="text-slate-500 text-lg font-bold px-1">✕</button>
+            </div>
+            <div>
+                <label class="field-label mb-1">वर्तमान पासवर्ड</label>
+                <input type="password" id="curPassInput" required="" class="field-input text-sm">
+            </div>
+            <div>
+                <label class="field-label mb-1">नई यूज़र आईडी</label>
+                <input type="text" id="newUserInput" required="" class="field-input text-sm">
+            </div>
+            <div>
+                <label class="field-label mb-1">नया पासवर्ड (कम से कम 4 अक्षर)</label>
+                <input type="password" id="newPassInput" required="" minlength="4" class="field-input text-sm">
+            </div>
+            <div id="authSettingsErr" class="hidden bg-red-50 border border-red-200 text-red-700 text-xs font-bold px-3 py-2 rounded-xl"></div>
+            <button type="submit" class="w-full bg-[#144518] text-[#ffe600] font-black text-sm py-2.5 rounded-xl shadow">✅ नया पासवर्ड सेव करें</button>
+        </form>
+    </div>
+
+    <!-- Toast Notification -->
+    <div id="toastBanner" class="hidden fixed bottom-20 md:bottom-6 left-1/2 -translate-x-1/2 z-50 bg-slate-900 text-white text-xs sm:text-sm px-4 py-2.5 rounded-2xl shadow-2xl border border-amber-400/60 flex items-center gap-2 max-w-[92vw] no-print">
+        <span class="w-2.5 h-2.5 rounded-full bg-[#ffe600] flex-shrink-0"></span>
+        <span id="toastMessage" class="font-semibold">संदेश</span>
+    </div>
+
+    <script id="appMainScript">
+        // ============================================================
+        // 1. PWA MANIFEST & SERVICE WORKER INITIALIZATION
+        // ============================================================
+        (function initPWA() {
+            function attachInlineManifest() {
+                try {
+                    if (document.querySelector('link[rel="manifest"]')) return;
+                    const svg = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><rect width="512" height="512" rx="96" fill="#144518"/><path d="M96 340h320M116 290h280M136 240h240M96 195l160-85 160 85" stroke="#ffe600" stroke-width="28" stroke-linecap="round" fill="none"/></svg>';
+                    const iconUrl = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
+                    const manifest = {
+                        name: 'धान भंडारण योजना एवं लागत कैलकुलेटर',
+                        short_name: 'धान भंडारण',
+                        start_url: '.',
+                        display: 'standalone',
+                        background_color: '#eef2f6',
+                        theme_color: '#144518',
+                        icons: [
+                            { src: iconUrl, sizes: '192x192', type: 'image/svg+xml' },
+                            { src: iconUrl, sizes: '512x512', type: 'image/svg+xml' }
+                        ]
+                    };
+                    const link = document.createElement('link');
+                    link.rel = 'manifest';
+                    link.href = URL.createObjectURL(new Blob([JSON.stringify(manifest)], { type: 'application/manifest+json' }));
+                    document.head.appendChild(link);
+                } catch (e) {}
+            }
+
+            try {
+                const isHosted = (location.protocol === 'https:' || location.hostname === 'localhost') && location.origin !== 'null';
+                if (isHosted) {
+                    if (!document.querySelector('link[rel="manifest"]')) {
+                        fetch('./manifest.json', { method: 'HEAD' }).then(function (r) {
+                            if (r && r.ok) {
+                                const link = document.createElement('link');
+                                link.rel = 'manifest';
+                                link.href = './manifest.json';
+                                document.head.appendChild(link);
+                            } else {
+                                attachInlineManifest();
+                            }
+                        }).catch(attachInlineManifest);
+                    }
+                    if ('serviceWorker' in navigator) {
+                        fetch('./sw.js', { method: 'HEAD' }).then(function (r) {
+                            if (r && r.ok) {
+                                navigator.serviceWorker.register('./sw.js', { scope: './' }).catch(function () {});
+                            }
+                        }).catch(function () {});
+                    }
+                } else {
+                    attachInlineManifest();
+                }
+            } catch (e) {
+                attachInlineManifest();
+            }
+        })();
+
+        let deferredInstallPrompt = null;
+        window.addEventListener('beforeinstallprompt', function (e) {
+            e.preventDefault();
+            deferredInstallPrompt = e;
+            const btn = document.getElementById('installAppBtn');
+            if (btn) btn.classList.remove('hidden');
+        });
+
+        // ============================================================
+        // 2. CONSTANTS, STORAGE KEYS & DEFAULT TARPAULIN RATE SHEET
+        // ============================================================
+        const KEYS = {
+            state: 'dhan_pwa_state_v8',
+            rates: 'dhan_pwa_tarp_rates_v8',
+            records: 'dhan_pwa_records_v8',
+            creds: 'dhan_pwa_creds_v8',
+            session: 'dhan_pwa_session_v8'
+        };
+
+        const DEFAULT_CREDS = { user: 'admin', pass: 'dhan@2026' };
+
+        // Complete verified tarpaulin rate sheet (no company branding)
+        const DEFAULT_TARP_RATES = [
+            // PREMIUM
+            { id: 'P-40x40-120', grade: 'PREMIUM', size: '40x40', gsm: 120, wt: 18,    hdpePrice: 215, multiPrice: 228 },
+            { id: 'P-40x40-150', grade: 'PREMIUM', size: '40x40', gsm: 150, wt: 22.29, hdpePrice: 215, multiPrice: 228 },
+            { id: 'P-40x40-180', grade: 'PREMIUM', size: '40x40', gsm: 180, wt: 26.75, hdpePrice: 185, multiPrice: 215 },
+            { id: 'P-40x50-120', grade: 'PREMIUM', size: '40x50', gsm: 120, wt: 22.3,  hdpePrice: 215, multiPrice: 228 },
+            { id: 'P-40x50-150', grade: 'PREMIUM', size: '40x50', gsm: 150, wt: 27.87, hdpePrice: 215, multiPrice: 228 },
+            { id: 'P-40x50-180', grade: 'PREMIUM', size: '40x50', gsm: 180, wt: 33.44, hdpePrice: 185, multiPrice: 215 },
+            { id: 'P-50x50-120', grade: 'PREMIUM', size: '50x50', gsm: 120, wt: 27.87, hdpePrice: 215, multiPrice: 228 },
+            { id: 'P-50x50-150', grade: 'PREMIUM', size: '50x50', gsm: 150, wt: 34.83, hdpePrice: 215, multiPrice: 228 },
+            { id: 'P-50x50-180', grade: 'PREMIUM', size: '50x50', gsm: 180, wt: 41.8,  hdpePrice: 185, multiPrice: 215 },
+            { id: 'P-50x60-120', grade: 'PREMIUM', size: '50x60', gsm: 120, wt: 33.44, hdpePrice: 215, multiPrice: 228 },
+            { id: 'P-50x60-150', grade: 'PREMIUM', size: '50x60', gsm: 150, wt: 41.8,  hdpePrice: 215, multiPrice: 228 },
+            { id: 'P-50x60-180', grade: 'PREMIUM', size: '50x60', gsm: 180, wt: 50.16, hdpePrice: 185, multiPrice: 215 },
+            { id: 'P-60x60-120', grade: 'PREMIUM', size: '60x60', gsm: 120, wt: 40.13, hdpePrice: 215, multiPrice: 228 },
+            { id: 'P-60x60-150', grade: 'PREMIUM', size: '60x60', gsm: 150, wt: 50.16, hdpePrice: 215, multiPrice: 228 },
+            // MEDIUM-BLACK
+            { id: 'M-40x40-180', grade: 'MEDIUM-BLACK', size: '40x40', gsm: 180, wt: 26.75, hdpePrice: 155, multiPrice: 205 },
+            { id: 'M-40x50-180', grade: 'MEDIUM-BLACK', size: '40x50', gsm: 180, wt: 33.44, hdpePrice: 155, multiPrice: 205 },
+            { id: 'M-50x50-180', grade: 'MEDIUM-BLACK', size: '50x50', gsm: 180, wt: 41.8,  hdpePrice: 155, multiPrice: 205 },
+            { id: 'M-60x60-180', grade: 'MEDIUM-BLACK', size: '60x60', gsm: 180, wt: 50.86, hdpePrice: 155, multiPrice: 205 }
+        ];
+
+        const INPUT_IDS = [
+            'centerName', 'standingBags', 'layingBags', 'totalLayers', 'totalRows',
+            'paddyBagWeight', 'layerHeightFt', 'stackCount', 'hamalRateMode', 'hamalRateInput',
+            'cementBags', 'bhusaPerBagKg', 'bhusaRatePerTon', 'cementBagCostRate',
+            'bhusaFillMode', 'bhusaFillRateInput', 'transportMode', 'transportCostInput',
+            'stackLengthFt', 'stackWidthFt', 'tarpMarginFt', 'miscCostInput',
+            'tarpCalcMode', 'tarpQty', 'tarpGrade', 'tarpSizeGsm', 'tarpLayerType',
+            'tarpSelWt', 'tarpSelPrice', 'tarpSelValue', 'tarpManualRate'
+        ];
+
+        let tarpRates = DEFAULT_TARP_RATES.map(function (r) { return Object.assign({}, r); });
+        let rateEditMode = false;
+        let currentLayout = 'rows';
+        let coverMode = 'top_drape';
+        let state = {};
+        let failedAttempts = 0;
+        let lockUntil = 0;
+        let pendingDeleteId = null;
+        let lastZipBundleFiles = null;
+        let lastZipObjectUrl = null;
+        let lastZipBlob = null;
+
+        // ============================================================
+        // 3. SAFE HELPERS & MODALS
+        // ============================================================
+        function fmtIN(n, dec) {
+            const d = typeof dec === 'number' ? dec : 0;
+            return Number(n || 0).toLocaleString('en-IN', { minimumFractionDigits: d, maximumFractionDigits: d });
+        }
+        function fmtINR(n) {
+            return '₹' + Math.round(Number(n || 0)).toLocaleString('en-IN');
+        }
+        function round2(n) {
+            return Math.round(Number(n || 0) * 100) / 100;
+        }
+        function readNum(id, fallback, min) {
+            const el = document.getElementById(id);
+            if (!el || el.value === '') return typeof min === 'number' ? min : 0;
+            const v = parseFloat(el.value);
+            if (isNaN(v)) return fallback;
+            return typeof min === 'number' ? Math.max(min, v) : v;
+        }
+        function escHtml(str) {
+            return String(str || '').replace(/[&<>"']/g, function (m) {
+                return ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[m];
+            });
+        }
+        function showToast(msg) {
+            const box = document.getElementById('toastBanner');
+            const txt = document.getElementById('toastMessage');
+            if (!box || !txt) return;
+            txt.textContent = msg;
+            box.classList.remove('hidden');
+            clearTimeout(window._tTimer);
+            window._tTimer = setTimeout(function () { box.classList.add('hidden'); }, 3200);
+        }
+        function openModal(id) {
+            const el = document.getElementById(id);
+            if (el) el.classList.remove('hidden');
+        }
+        function closeModal(id) {
+            const el = document.getElementById(id);
+            if (el) el.classList.add('hidden');
+        }
+        function openExportModal() { openModal('exportModal'); }
+
+        // ============================================================
+        // 4. ADMIN AUTHENTICATION (Local Offline Screen Lock)
+        // ============================================================
+        function getCreds() {
+            try {
+                const raw = localStorage.getItem(KEYS.creds);
+                if (raw) {
+                    const p = JSON.parse(raw);
+                    if (p && p.user && p.pass) return p;
+                }
+            } catch (e) {}
+            return Object.assign({}, DEFAULT_CREDS);
+        }
+        function togglePasswordVisibility(inputId, btn) {
+            const inp = document.getElementById(inputId);
+            if (!inp) return;
+            inp.type = inp.type === 'password' ? 'text' : 'password';
+            btn.textContent = inp.type === 'password' ? '👁️' : '🙈';
+        }
+        function unlockApp() {
+            document.body.classList.remove('is-locked');
+            document.getElementById('authOverlay').classList.add('hidden');
+            document.getElementById('appShell').classList.remove('hidden');
+            drawInfographicPoster();
+        }
+        function logoutApp() {
+            try {
+                localStorage.removeItem(KEYS.session);
+                sessionStorage.removeItem(KEYS.session);
+            } catch (e) {}
+            document.body.classList.add('is-locked');
+            document.getElementById('appShell').classList.add('hidden');
+            document.getElementById('authOverlay').classList.remove('hidden');
+            const lp = document.getElementById('loginPass');
+            if (lp) lp.value = '';
+            showToast('ऐप सुरक्षित रूप से लॉक हो गया।');
+        }
+        function handleLogin(e) {
+            e.preventDefault();
+            const errBox = document.getElementById('loginErrorBox');
+            const now = Date.now();
+            if (now < lockUntil) {
+                const sec = Math.ceil((lockUntil - now) / 1000);
+                errBox.textContent = 'अधिक गलत प्रयास! कृपया ' + sec + ' सेकंड बाद पुनः प्रयास करें।';
+                errBox.classList.remove('hidden');
+                return;
+            }
+            const u = (document.getElementById('loginUser').value || '').trim();
+            const p = document.getElementById('loginPass').value || '';
+            const creds = getCreds();
+            if (u === creds.user && p === creds.pass) {
+                failedAttempts = 0;
+                errBox.classList.add('hidden');
+                const remember = document.getElementById('rememberMe').checked;
+                try {
+                    if (remember) localStorage.setItem(KEYS.session, '1');
+                    else sessionStorage.setItem(KEYS.session, '1');
+                } catch (ex) {}
+                unlockApp();
+                showToast('लॉगिन सफल! स्वागत है।');
+            } else {
+                failedAttempts++;
+                if (failedAttempts >= 5) {
+                    lockUntil = Date.now() + 15000;
+                    failedAttempts = 0;
+                    errBox.textContent = '5 गलत प्रयास। 15 सेकंड के लिए लॉगिन रोका गया है।';
+                } else {
+                    errBox.textContent = 'गलत यूज़र आईडी या पासवर्ड! (प्रयास ' + failedAttempts + '/5)';
+                }
+                errBox.classList.remove('hidden');
+            }
+        }
+        function openAuthSettings() {
+            const creds = getCreds();
+            document.getElementById('curPassInput').value = '';
+            document.getElementById('newUserInput').value = creds.user;
+            document.getElementById('newPassInput').value = '';
+            document.getElementById('authSettingsErr').classList.add('hidden');
+            openModal('authSettingsModal');
+        }
+        function saveNewCredentials(e) {
+            e.preventDefault();
+            const err = document.getElementById('authSettingsErr');
+            const creds = getCreds();
+            const cur = document.getElementById('curPassInput').value;
+            const nu = (document.getElementById('newUserInput').value || '').trim();
+            const np = document.getElementById('newPassInput').value || '';
+            if (cur !== creds.pass) {
+                err.textContent = 'वर्तमान पासवर्ड गलत है!';
+                err.classList.remove('hidden');
+                return;
+            }
+            if (!nu || np.length < 4) {
+                err.textContent = 'नई आईडी और कम से कम 4 अक्षर का पासवर्ड डालें।';
+                err.classList.remove('hidden');
+                return;
+            }
+            try { localStorage.setItem(KEYS.creds, JSON.stringify({ user: nu, pass: np })); } catch (ex) {}
+            closeModal('authSettingsModal');
+            showToast('नई यूज़र आईडी व पासवर्ड सेव हो गए!');
+        }
+        function checkExistingSession() {
+            try {
+                const ok = localStorage.getItem(KEYS.session) === '1' || sessionStorage.getItem(KEYS.session) === '1';
+                if (ok) unlockApp();
+            } catch (e) {}
+        }
+
+        // ============================================================
+        // 5. LAYOUT & MOBILE TAB SWITCHERS
+        // ============================================================
+        function setLayoutMode(mode, silent) {
+            if (['rows', 'table', 'columns'].indexOf(mode) === -1) mode = 'rows';
+            currentLayout = mode;
+            const c = document.getElementById('inputsContainer');
+            if (c) c.setAttribute('data-layout', mode);
+            const map = { rows: 'btnLayoutRows', table: 'btnLayoutTable', columns: 'btnLayoutColumns' };
+            Object.keys(map).forEach(function (k) {
+                const b = document.getElementById(map[k]);
+                if (!b) return;
+                b.className = k === mode
+                    ? 'px-2.5 py-1.5 rounded-lg text-[11px] sm:text-xs font-extrabold bg-[#144518] text-[#ffe600]'
+                    : 'px-2.5 py-1.5 rounded-lg text-[11px] sm:text-xs font-bold text-slate-700';
+            });
+            saveState();
+            if (!silent) showToast('लेआउट अपडेट हो गया।');
+        }
+
+        function switchMobileTab(tab) {
+            ['calc', 'table', 'poster', 'records'].forEach(function (t) {
+                const panel = document.getElementById('panel-' + t);
+                const nav = document.getElementById('nav-' + t);
+                if (panel) panel.classList.toggle('mob-active', t === tab);
+                if (nav) {
+                    nav.className = t === tab
+                        ? 'py-2.5 flex flex-col items-center gap-0.5 text-[11px] font-black text-[#144518] bg-emerald-50 border-t-2 border-[#144518]'
+                        : 'py-2.5 flex flex-col items-center gap-0.5 text-[11px] font-bold text-slate-600';
+                }
+            });
+            if (tab === 'poster') drawInfographicPoster();
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        function setCoverMode(mode) {
+            coverMode = mode;
+            const map = { top_drape: 'btnCoverTop', full_cover: 'btnCoverFull', uncovered: 'btnCoverNone' };
+            Object.keys(map).forEach(function (k) {
+                const b = document.getElementById(map[k]);
+                if (!b) return;
+                b.className = k === mode
+                    ? 'px-2.5 py-1.5 rounded-lg text-xs font-bold bg-blue-700 text-white'
+                    : 'px-2.5 py-1.5 rounded-lg text-xs font-semibold text-slate-700';
+            });
+            saveState();
+            drawInfographicPoster();
+        }
+
+        // ============================================================
+        // 6. INTERACTIVE EDITABLE TARPAULIN RATE SHEET
+        // ============================================================
+        function populateSizeGsmOptions(preferredId) {
+            const grade = document.getElementById('tarpGrade').value;
+            const sel = document.getElementById('tarpSizeGsm');
+            const rows = tarpRates.filter(function (r) { return r.grade === grade; });
+            sel.innerHTML = rows.map(function (r) {
+                return '<option value="' + r.id + '">' + r.size + ' • ' + r.gsm + ' GSM</option>';
+            }).join('');
+            if (preferredId && rows.some(function (r) { return r.id === preferredId; })) {
+                sel.value = preferredId;
+            } else if (grade === 'PREMIUM' && rows.some(function (r) { return r.id === 'P-60x60-150'; })) {
+                sel.value = 'P-60x60-150';
+            }
+        }
+
+        function syncSelectedTarpInputs() {
+            const id = document.getElementById('tarpSizeGsm').value;
+            const layer = document.getElementById('tarpLayerType').value;
+            const row = tarpRates.find(function (r) { return r.id === id; }) || tarpRates[0];
+            if (!row) return;
+            const price = layer === 'multi' ? row.multiPrice : row.hdpePrice;
+            document.getElementById('tarpSelWt').value = row.wt;
+            document.getElementById('tarpSelPrice').value = price;
+            document.getElementById('tarpSelValue').value = round2(row.wt * price);
+        }
+
+        function onGradeChange() {
+            populateSizeGsmOptions();
+            syncSelectedTarpInputs();
+            calculateAll();
+        }
+        function onSizeGsmChange() {
+            syncSelectedTarpInputs();
+            calculateAll();
+        }
+        function onLayerTypeChange() {
+            syncSelectedTarpInputs();
+            calculateAll();
+        }
+        function onWtOrPriceEdit() {
+            const wt = readNum('tarpSelWt', 0, 0);
+            const pr = readNum('tarpSelPrice', 0, 0);
+            document.getElementById('tarpSelValue').value = round2(wt * pr);
+            calculateAll();
+        }
+        function nudgeTarpUnitValue(delta) {
+            const inp = document.getElementById('tarpSelValue');
+            const next = Math.max(0, round2((parseFloat(inp.value) || 0) + delta));
+            inp.value = next;
+            calculateAll();
+        }
+        function selectTarpFromSheet(rowId, layerType) {
+            const row = tarpRates.find(function (r) { return r.id === rowId; });
+            if (!row) return;
+            document.getElementById('tarpCalcMode').value = 'sheet';
+            updateTarpModeVisibility();
+            document.getElementById('tarpGrade').value = row.grade;
+            populateSizeGsmOptions(row.id);
+            document.getElementById('tarpLayerType').value = layerType;
+            syncSelectedTarpInputs();
+            calculateAll();
+            showToast('चुना गया: ' + row.grade + ' ' + row.size + ' (' + row.gsm + ' GSM ' + (layerType === 'multi' ? 'MULTILAYER' : 'HDPE') + ')');
+        }
+        function updateRateCell(rowId, field, value) {
+            const row = tarpRates.find(function (r) { return r.id === rowId; });
+            if (!row) return;
+            row[field] = Math.max(0, parseFloat(value) || 0);
+            try { localStorage.setItem(KEYS.rates, JSON.stringify(tarpRates)); } catch (e) {}
+            const activeId = document.getElementById('tarpSizeGsm').value;
+            if (activeId === rowId) syncSelectedTarpInputs();
+            renderTarpaulinSheet();
+            calculateAll();
+        }
+        function toggleRateSheetTable() {
+            const wrap = document.getElementById('rateSheetWrapper');
+            const btns = document.getElementById('rateSheetEditBtns');
+            const txt = document.getElementById('rateSheetToggleText');
+            const hidden = wrap.classList.toggle('hidden');
+            btns.classList.toggle('hidden', hidden);
+            txt.textContent = hidden
+                ? '▼ पूरी तारपोलिन दर तालिका देखें / सीधे चुनें'
+                : '▲ तारपोलिन दर तालिका छिपाएँ';
+        }
+        function toggleRateEditMode() {
+            rateEditMode = !rateEditMode;
+            const b = document.getElementById('btnToggleEditRates');
+            b.textContent = rateEditMode ? '✅ संपादन पूर्ण' : '✎ शीट की दरें बदलें';
+            b.className = rateEditMode
+                ? 'bg-emerald-600 text-white text-[11px] font-black px-2.5 py-1 rounded-lg shadow-sm'
+                : 'bg-amber-400 hover:bg-amber-300 text-slate-950 text-[11px] font-black px-2.5 py-1 rounded-lg shadow-sm';
+            renderTarpaulinSheet();
+        }
+        function resetTarpaulinRates() {
+            tarpRates = DEFAULT_TARP_RATES.map(function (r) { return Object.assign({}, r); });
+            try { localStorage.removeItem(KEYS.rates); } catch (e) {}
+            syncSelectedTarpInputs();
+            renderTarpaulinSheet();
+            calculateAll();
+            showToast('तारपोलिन दर तालिका मूल दरों पर रीसेट हो गई।');
+        }
+        function renderTarpaulinSheet() {
+            const activeId = document.getElementById('tarpSizeGsm').value;
+            const activeLayer = document.getElementById('tarpLayerType').value;
+            const isSheet = document.getElementById('tarpCalcMode').value === 'sheet';
+
+            function buildRows(grade) {
+                return tarpRates.filter(function (r) { return r.grade === grade; }).map(function (r) {
+                    const hv = round2(r.wt * r.hdpePrice);
+                    const mv = round2(r.wt * r.multiPrice);
+                    const hSel = isSheet && activeId === r.id && activeLayer === 'hdpe';
+                    const mSel = isSheet && activeId === r.id && activeLayer === 'multi';
+                    const wtCell = rateEditMode
+                        ? '<input type="number" step="0.01" value="' + r.wt + '" onchange="updateRateCell(\'' + r.id + '\',\'wt\',this.value)" class="w-12 text-center border border-amber-500 rounded bg-white font-bold">'
+                        : r.wt;
+                    const hpCell = rateEditMode
+                        ? '<input type="number" step="1" value="' + r.hdpePrice + '" onchange="updateRateCell(\'' + r.id + '\',\'hdpePrice\',this.value)" class="w-11 text-center border border-amber-500 rounded bg-white font-bold">'
+                        : r.hdpePrice;
+                    const mpCell = rateEditMode
+                        ? '<input type="number" step="1" value="' + r.multiPrice + '" onchange="updateRateCell(\'' + r.id + '\',\'multiPrice\',this.value)" class="w-11 text-center border border-sky-500 rounded bg-white font-bold">'
+                        : r.multiPrice;
+                    return '<tr>' +
+                        '<td class="border border-slate-300 py-1 px-1 font-extrabold bg-amber-50">' + r.size + '</td>' +
+                        '<td class="border border-slate-300 py-1 px-1 font-bold bg-amber-50">' + r.gsm + '</td>' +
+                        '<td class="border border-slate-300 py-1 px-1 bg-amber-100/70">' + wtCell + '</td>' +
+                        '<td class="border border-slate-300 py-1 px-1 bg-amber-100/70">' + hpCell + '</td>' +
+                        '<td class="border border-slate-300 p-0.5 bg-amber-100">' +
+                            '<button type="button" onclick="selectTarpFromSheet(\'' + r.id + '\',\'hdpe\')" class="w-full py-1 px-1 rounded font-black transition ' + (hSel ? 'bg-[#144518] text-[#ffe600] ring-2 ring-amber-500' : 'hover:bg-amber-300 text-slate-900') + '">' + fmtIN(hv, hv % 1 ? 2 : 0) + '</button>' +
+                        '</td>' +
+                        '<td class="border border-slate-300 py-1 px-1 bg-sky-100/70">' + mpCell + '</td>' +
+                        '<td class="border border-slate-300 p-0.5 bg-sky-100">' +
+                            '<button type="button" onclick="selectTarpFromSheet(\'' + r.id + '\',\'multi\')" class="w-full py-1 px-1 rounded font-black transition ' + (mSel ? 'bg-blue-800 text-[#ffe600] ring-2 ring-sky-400' : 'hover:bg-sky-300 text-slate-900') + '">' + fmtIN(mv, mv % 1 ? 2 : 0) + '</button>' +
+                        '</td>' +
+                    '</tr>';
+                }).join('');
+            }
+            document.getElementById('tbodyPremium').innerHTML = buildRows('PREMIUM');
+            document.getElementById('tbodyMediumBlack').innerHTML = buildRows('MEDIUM-BLACK');
+        }
+        function updateTarpModeVisibility() {
+            const mode = document.getElementById('tarpCalcMode').value;
+            document.getElementById('tarpSheetControls').classList.toggle('hidden', mode !== 'sheet');
+            document.getElementById('tarpManualControls').classList.toggle('hidden', mode === 'sheet');
+            document.getElementById('tarpManualLabel').textContent = mode === 'per_sqft' ? 'दर (₹ / वर्ग फीट)' : '1 पूरे त्रिपाल की कीमत (₹)';
+        }
+        function handleTarpCalcModeChange() {
+            const mode = document.getElementById('tarpCalcMode').value;
+            const inp = document.getElementById('tarpManualRate');
+            const v = parseFloat(inp.value) || 0;
+            if (mode === 'per_sqft' && v > 50) inp.value = 2.0;
+            if (mode === 'lumpsum' && v <= 50) inp.value = Math.round(state.recTarpSqFt ? state.recTarpSqFt * 2 : 9472);
+            updateTarpModeVisibility();
+            calculateAll();
+        }
+        function handleHamalModeSwitch() {
+            const mode = document.getElementById('hamalRateMode').value;
+            const inp = document.getElementById('hamalRateInput');
+            const v = parseFloat(inp.value) || 0;
+            const bags = Math.max(1, state.totalBags || 3000);
+            if (mode === 'per_bag' && v > 100) inp.value = round2(v / bags);
+            else if (mode === 'lumpsum' && v <= 100) inp.value = Math.round(v * bags);
+            calculateAll();
+        }
+        function handleBhusaFillModeSwitch() {
+            const mode = document.getElementById('bhusaFillMode').value;
+            const inp = document.getElementById('bhusaFillRateInput');
+            const v = parseFloat(inp.value) || 0;
+            const bags = Math.max(1, state.cementBags || 400);
+            if (mode === 'per_bag' && v > 100) inp.value = round2(v / bags);
+            else if (mode === 'lumpsum' && v <= 100) inp.value = Math.round(v * bags);
+            calculateAll();
+        }
+
+        // ============================================================
+        // 7. CORE CALCULATION ENGINE
+        // Formula: 1 pat base = standing(12) + laying(8) = 20 bags
+        //          1 full pat = 20 × layers(15) = 300 bags
+        //          1 stack = 300 × rows(10) = 3,000 bags (1,200.0 qtl)
+        // ============================================================
+        function calculateAll() {
+            const centerName = (document.getElementById('centerName').value || '').trim();
+            const standing = Math.round(readNum('standingBags', 12, 1));
+            const laying = Math.round(readNum('layingBags', 8, 0));
+            const layers = Math.round(readNum('totalLayers', 15, 1));
+            const rows = Math.round(readNum('totalRows', 10, 1));
+            const bagWeightKg = readNum('paddyBagWeight', 40, 1);
+            const layerHeightFt = readNum('layerHeightFt', 1.0, 0.2);
+            const stackCount = Math.round(readNum('stackCount', 1, 1));
+
+            const patBaseBags = standing + laying;            // 20
+            const bagsPerFullPat = patBaseBags * layers;      // 300
+            const bagsPerLayer = patBaseBags * rows;          // 200
+            const totalBags = bagsPerFullPat * rows;          // 3,000
+            const totalKg = totalBags * bagWeightKg;
+            const totalQuintals = totalKg / 100;              // 1,200
+            const totalTons = totalKg / 1000;                 // 120
+            const heightFt = Math.round(layers * layerHeightFt * 10) / 10;
+
+            const hamalMode = document.getElementById('hamalRateMode').value;
+            const hamalRate = readNum('hamalRateInput', 3, 0);
+            const hamalCost = hamalMode === 'per_bag' ? (totalBags * hamalRate) : hamalRate;
+
+            // Section 2: Cement Bag Dunnage, Bhusa & Transport (NO Hamal here)
+            const cementBags = Math.round(readNum('cementBags', 400, 0));
+            const bhusaPerBagKg = readNum('bhusaPerBagKg', 5, 0);
+            const bhusaTotalKg = cementBags * bhusaPerBagKg;
+            const bhusaQuintals = bhusaTotalKg / 100;
+            const bhusaTons = bhusaTotalKg / 1000;
+            const bhusaRatePerTon = readNum('bhusaRatePerTon', 4000, 0);
+            const bhusaCost = bhusaTons * bhusaRatePerTon;
+
+            const cementBagCostRate = readNum('cementBagCostRate', 0, 0);
+            const cementBagsCost = cementBags * cementBagCostRate;
+
+            const fillMode = document.getElementById('bhusaFillMode').value;
+            const fillRate = readNum('bhusaFillRateInput', 5, 0);
+            const fillCost = fillMode === 'per_bag' ? (cementBags * fillRate) : fillRate;
+
+            const transportMode = document.getElementById('transportMode').value;
+            const transportRate = readNum('transportCostInput', 2500, 0);
+            const vehicleTrips = bhusaQuintals <= 0 ? 0 : Math.max(1, Math.ceil((bhusaQuintals - 0.001) / 20));
+            const transportCost = transportMode === 'per_vehicle' ? (vehicleTrips * transportRate) : transportRate;
+
+            const dunnageSubtotal = bhusaCost + cementBagsCost + fillCost + transportCost;
+
+            // Section 3: Dimensions & Tarpaulin
+            const lengthFt = readNum('stackLengthFt', 40, 1);
+            const widthFt = readNum('stackWidthFt', 30, 1);
+            const marginFt = readNum('tarpMarginFt', 2, 0);
+            const recTarpLen = Math.ceil(lengthFt + 2 * heightFt + 2 * marginFt);
+            const recTarpWid = Math.ceil(widthFt + 2 * heightFt + 2 * marginFt);
+            const recTarpSqFt = recTarpLen * recTarpWid;
+            const recTarpSizeStr = recTarpLen + ' × ' + recTarpWid + ' फीट';
+
+            const tarpCalcMode = document.getElementById('tarpCalcMode').value;
+            const tarpQty = Math.round(readNum('tarpQty', 1, 1));
+            const tarpGrade = document.getElementById('tarpGrade').value;
+            const tarpRowId = document.getElementById('tarpSizeGsm').value;
+            const tarpLayerType = document.getElementById('tarpLayerType').value;
+            const tarpRow = tarpRates.find(function (r) { return r.id === tarpRowId; }) || tarpRates[0];
+            const tarpWt = readNum('tarpSelWt', tarpRow.wt, 0);
+            const tarpKgPrice = readNum('tarpSelPrice', tarpRow.hdpePrice, 0);
+            const tarpLayerLabel = tarpLayerType === 'multi' ? 'MULTILAYER' : 'HDPE';
+
+            let tarpUnitCost = 0;
+            let tarpShortTitle = '';
+            let tarpSubtitle = '';
+            let tarpRateText = '';
+            let tarpFormulaText = '';
+
+            if (tarpCalcMode === 'sheet') {
+                tarpUnitCost = readNum('tarpSelValue', round2(tarpWt * tarpKgPrice), 0);
+                tarpShortTitle = tarpRow.size + ' • ' + tarpRow.gsm + ' GSM';
+                tarpSubtitle = tarpGrade + ' • ' + tarpLayerLabel;
+                tarpRateText = '₹' + fmtIN(tarpUnitCost, tarpUnitCost % 1 ? 2 : 0) + ' / नग';
+                tarpFormulaText = tarpGrade + ' ' + tarpRow.size + ' (' + tarpRow.gsm + ' GSM, ' + tarpLayerLabel + ', ' + tarpWt + ' किग्रा) × ' + tarpQty + ' नग';
+            } else if (tarpCalcMode === 'per_sqft') {
+                const mr = readNum('tarpManualRate', 2.0, 0);
+                tarpUnitCost = recTarpSqFt * mr;
+                tarpShortTitle = recTarpSizeStr;
+                tarpSubtitle = fmtIN(recTarpSqFt) + ' वर्ग फीट';
+                tarpRateText = '₹' + mr + ' / वर्ग फीट';
+                tarpFormulaText = recTarpSizeStr + ' (' + fmtIN(recTarpSqFt) + ' वर्ग फीट) × ' + tarpQty + ' नग';
+            } else {
+                const mr = readNum('tarpManualRate', 9472, 0);
+                tarpUnitCost = mr;
+                tarpShortTitle = recTarpSizeStr;
+                tarpSubtitle = 'एकमुश्त दर';
+                tarpRateText = fmtINR(mr) + ' / नग';
+                tarpFormulaText = recTarpSizeStr + ' × ' + tarpQty + ' नग (एकमुश्त)';
+            }
+            const tarpCost = tarpUnitCost * tarpQty;
+            const miscCost = readNum('miscCostInput', 0, 0);
+
+            const totalCost = hamalCost + dunnageSubtotal + tarpCost + miscCost;
+            const grandTotalAllStacks = totalCost * stackCount;
+            const perBagCost = totalBags > 0 ? totalCost / totalBags : 0;
+            const perQuintalCost = totalQuintals > 0 ? totalCost / totalQuintals : 0;
+            const perTonCost = totalTons > 0 ? totalCost / totalTons : 0;
+
+            state = {
+                centerName, stackCount,
+                standing, laying, patBaseBags, layers, bagsPerFullPat, rows, bagsPerLayer, totalBags,
+                bagWeightKg, layerHeightFt, totalQuintals, totalTons, heightFt,
+                hamalMode, hamalRate, hamalCost,
+                cementBags, bhusaPerBagKg, bhusaTotalKg, bhusaQuintals, bhusaTons,
+                bhusaRatePerTon, bhusaCost, cementBagCostRate, cementBagsCost,
+                fillMode, fillRate, fillCost,
+                transportMode, transportRate, vehicleTrips, transportCost, dunnageSubtotal,
+                lengthFt, widthFt, marginFt, recTarpLen, recTarpWid, recTarpSqFt, recTarpSizeStr,
+                tarpCalcMode, tarpQty, tarpGrade, tarpRowId, tarpLayerType, tarpLayerLabel,
+                tarpSize: tarpRow.size, tarpGsm: tarpRow.gsm, tarpWt, tarpKgPrice,
+                tarpUnitCost, tarpCost, tarpShortTitle, tarpSubtitle, tarpRateText, tarpFormulaText,
+                miscCost, totalCost, grandTotalAllStacks, perBagCost, perQuintalCost, perTonCost
+            };
+
+            const m = stackCount;
+
+            // Update KPIs
+            document.getElementById('kpiBagsTitle').textContent = m > 1 ? 'कुल धान (' + m + ' स्टैक)' : 'कुल धान बोरियां';
+            document.getElementById('kpiLayersTag').textContent = layers + ' परत (' + heightFt + ' फीट)';
+            document.getElementById('kpiTotalBags').textContent = fmtIN(totalBags * m) + ' बोरी';
+            document.getElementById('kpiTotalWeight').textContent = fmtIN(totalQuintals * m, 1) + ' क्विंटल (' + fmtIN(totalTons * m, 2) + ' टन)';
+            document.getElementById('kpiBhusaCostTag').textContent = 'डनेज: ' + fmtINR(dunnageSubtotal * m);
+            document.getElementById('kpiCementBags').textContent = fmtIN(cementBags * m) + ' बोरी';
+            document.getElementById('kpiBhusaQty').textContent = fmtIN(bhusaQuintals * m, 2) + ' क्विंटल (' + fmtIN(bhusaTons * m, 2) + ' टन) भूसा';
+            document.getElementById('kpiTarpTitle').textContent = 'तारपोलिन (' + (tarpQty * m) + ' नग)';
+            document.getElementById('kpiTarpCostTag').textContent = fmtINR(tarpCost * m);
+            document.getElementById('kpiTarpDim').textContent = tarpShortTitle;
+            document.getElementById('kpiTarpSub').textContent = tarpSubtitle;
+            document.getElementById('kpiTotalTitle').textContent = m > 1 ? 'महायोग (' + m + ' स्टैक)' : 'कुल अनुमानित लागत';
+            document.getElementById('kpiStackBadge').textContent = m + ' स्टैक';
+            document.getElementById('kpiGrandTotal').textContent = fmtINR(grandTotalAllStacks);
+            document.getElementById('kpiPerUnit').textContent = '₹' + perBagCost.toFixed(2) + '/बोरी • ₹' + perQuintalCost.toFixed(2) + '/क्विं.';
+
+            document.getElementById('mobStripBags').textContent = fmtIN(totalBags * m) + ' बोरी';
+            document.getElementById('mobStripQtl').textContent = '(' + fmtIN(totalQuintals * m, 1) + ' क्विं.)';
+            document.getElementById('mobStripTotal').textContent = fmtINR(grandTotalAllStacks);
+
+            // Section 1 Badges
+            document.getElementById('hdrOnePat').textContent = patBaseBags + ' × ' + layers + ' = ' + fmtIN(bagsPerFullPat);
+            document.getElementById('hdrTotalPaddy').textContent = fmtIN(totalBags) + ' बोरी (' + fmtIN(totalQuintals, 1) + ' क्विं.)';
+            document.getElementById('hdrHamalBadge').textContent = 'हमाल: ' + fmtINR(hamalCost);
+            document.getElementById('roPatBase').textContent = patBaseBags + ' बोरी';
+            document.getElementById('hintOnePatFull').textContent = '1 पट = ' + fmtIN(bagsPerFullPat) + ' बोरी';
+            document.getElementById('hintStackBags').textContent = '= ' + fmtIN(totalBags) + ' बोरी';
+            document.getElementById('hintStackQtl').textContent = '= ' + fmtIN(totalQuintals, 1) + ' क्विं.';
+            document.getElementById('hintHeightFt').textContent = 'ऊँचाई: ' + heightFt + ' फीट';
+            document.getElementById('hintAllStacks').textContent = m > 1 ? fmtIN(totalBags * m) + ' बोरी कुल' : '1 स्टैक';
+            document.getElementById('hamalCaption').textContent = hamalMode === 'per_bag' ? '₹' + hamalRate + ' × ' + fmtIN(totalBags) : 'एकमुश्त';
+            document.getElementById('hamalTotalBadge').textContent = fmtINR(hamalCost);
+
+            // Section 2 Badges
+            document.getElementById('hdrBhusaQty').textContent = fmtIN(bhusaQuintals, 2) + ' क्विं.';
+            document.getElementById('hdrDunnageSub').textContent = 'उप-योग: ' + fmtINR(dunnageSubtotal);
+            document.getElementById('hintBhusaKg').textContent = fmtIN(bhusaTotalKg) + ' किग्रा';
+            document.getElementById('badgeBhusaQtl').textContent = fmtIN(bhusaQuintals, 1) + ' क्विं.';
+            document.getElementById('hintBhusaQtlRate').textContent = fmtINR(bhusaRatePerTon / 10) + '/क्विं.';
+            document.getElementById('badgeBhusaCost').textContent = fmtINR(bhusaCost);
+            document.getElementById('badgeCementCost').textContent = fmtINR(cementBagsCost);
+            document.getElementById('fillCaption').textContent = fillMode === 'per_bag' ? '₹' + fillRate + ' × ' + fmtIN(cementBags) : 'एकमुश्त';
+            document.getElementById('badgeFillCost').textContent = fmtINR(fillCost);
+            document.getElementById('transportCaption').textContent = transportMode === 'per_vehicle' ? vehicleTrips + ' गाड़ी' : 'प्रति स्टैक';
+            document.getElementById('badgeTransportCost').textContent = fmtINR(transportCost);
+
+            // Section 3 Badges
+            document.getElementById('hdrTarpDesc').textContent = tarpSubtitle + ' • ' + tarpShortTitle + ' (' + tarpQty + ' नग)';
+            document.getElementById('hdrTarpCost').textContent = fmtINR(tarpCost);
+            document.getElementById('hintRecLen').textContent = 'सुझाव: ' + recTarpLen + ' फीट';
+            document.getElementById('hintRecWid').textContent = 'सुझाव: ' + recTarpWid + ' फीट';
+            document.getElementById('roHeightBox').textContent = heightFt + ' फीट';
+            document.getElementById('hintRecArea').textContent = fmtIN(recTarpSqFt) + ' वर्ग फीट';
+            document.getElementById('tarpManualInfo').textContent = 'माप: ' + recTarpSizeStr + ' = ' + fmtIN(recTarpSqFt) + ' वर्ग फीट';
+            document.getElementById('tarpManualTotal').textContent = fmtINR(tarpCost);
+
+            renderTarpaulinSheet();
+            renderBreakdownTable();
+            saveState();
+            drawInfographicPoster();
+        }
+
+        function getCostItems(s) {
+            const list = [
+                {
+                    name: 'धान स्टैकिंग / छलनी हमाल',
+                    formula: s.hamalMode === 'per_bag' ? fmtIN(s.totalBags) + ' धान बोरी (' + s.patBaseBags + '×' + s.layers + '=' + s.bagsPerFullPat + ' × ' + s.rows + ' पट)' : 'एकमुश्त राशि',
+                    rate: s.hamalMode === 'per_bag' ? '₹' + s.hamalRate + ' / बोरी' : 'एकमुश्त',
+                    amount: s.hamalCost,
+                    color: 'bg-emerald-600'
+                },
+                {
+                    name: 'भूसा (डनेज हेतु)',
+                    formula: fmtIN(s.cementBags) + ' बोरी × ' + s.bhusaPerBagKg + ' किग्रा = ' + fmtIN(s.bhusaQuintals, 2) + ' क्विं.',
+                    rate: fmtINR(s.bhusaRatePerTon) + ' / टन',
+                    amount: s.bhusaCost,
+                    color: 'bg-amber-500'
+                },
+                {
+                    name: 'खाली सीमेंट बोरी',
+                    formula: fmtIN(s.cementBags) + ' नग',
+                    rate: '₹' + s.cementBagCostRate + ' / नग',
+                    amount: s.cementBagsCost,
+                    color: 'bg-slate-500'
+                },
+                {
+                    name: 'भूसा भरना व सिलाई शुल्क',
+                    formula: s.fillMode === 'per_bag' ? fmtIN(s.cementBags) + ' सीमेंट बोरी' : 'एकमुश्त राशि',
+                    rate: s.fillMode === 'per_bag' ? '₹' + s.fillRate + ' / बोरी' : 'एकमुश्त',
+                    amount: s.fillCost,
+                    color: 'bg-amber-600'
+                },
+                {
+                    name: 'भूसा परिवहन भाड़ा',
+                    formula: s.transportMode === 'per_vehicle' ? s.vehicleTrips + ' गाड़ी (≤20 क्विं./गाड़ी)' : 'प्रति स्टैक एकमुश्त',
+                    rate: s.transportMode === 'per_vehicle' ? fmtINR(s.transportRate) + ' / गाड़ी' : 'एकमुश्त',
+                    amount: s.transportCost,
+                    color: 'bg-orange-500'
+                },
+                {
+                    name: 'तारपोलिन (त्रिपाल)',
+                    formula: s.tarpFormulaText,
+                    rate: s.tarpRateText,
+                    amount: s.tarpCost,
+                    color: 'bg-blue-600'
+                }
+            ];
+            if (s.miscCost > 0) {
+                list.push({
+                    name: 'अन्य खर्च (रस्सी / दवा आदि)',
+                    formula: 'प्रति स्टैक अतिरिक्त',
+                    rate: 'एकमुश्त',
+                    amount: s.miscCost,
+                    color: 'bg-purple-600'
+                });
+            }
+            return list;
+        }
+
+        function renderBreakdownTable() {
+            const s = state;
+            const badge = document.getElementById('tableCenterBadge');
+            if (s.centerName) {
+                badge.textContent = s.centerName;
+                badge.classList.remove('hidden');
+            } else {
+                badge.classList.add('hidden');
+            }
+            document.getElementById('unitPerBag').textContent = '₹' + s.perBagCost.toFixed(2);
+            document.getElementById('unitPerQtl').textContent = '₹' + s.perQuintalCost.toFixed(2);
+            document.getElementById('unitPerTon').textContent = '₹' + s.perTonCost.toFixed(2);
+
+            const multi = s.stackCount > 1;
+            const thM = document.getElementById('thMultiStack');
+            const tfM = document.getElementById('tfMultiTotal');
+            thM.classList.toggle('hidden', !multi);
+            tfM.classList.toggle('hidden', !multi);
+            if (multi) {
+                thM.textContent = 'कुल ' + s.stackCount + ' स्टैक (₹)';
+                tfM.textContent = fmtINR(s.grandTotalAllStacks);
+            }
+
+            const items = getCostItems(s);
+            document.getElementById('costBreakdownBody').innerHTML = items.map(function (it, i) {
+                const pct = s.totalCost > 0 ? (it.amount / s.totalCost) * 100 : 0;
+                return '<tr class="hover:bg-slate-50">' +
+                    '<td class="py-2 px-2.5 text-center font-bold text-slate-500">' + (i + 1) + '</td>' +
+                    '<td class="py-2 px-2.5 font-extrabold text-slate-800">' + escHtml(it.name) + '</td>' +
+                    '<td class="py-2 px-2.5 text-slate-600 font-medium">' + escHtml(it.formula) + '</td>' +
+                    '<td class="py-2 px-2.5 text-right font-semibold text-slate-700 whitespace-nowrap">' + escHtml(it.rate) + '</td>' +
+                    '<td class="py-2 px-2.5 text-right font-black text-slate-900 whitespace-nowrap">' + fmtINR(it.amount) + '</td>' +
+                    (multi ? '<td class="py-2 px-2.5 text-right font-black text-emerald-900 bg-emerald-50/70 whitespace-nowrap">' + fmtINR(it.amount * s.stackCount) + '</td>' : '') +
+                    '<td class="py-2 px-2.5 text-right hidden sm:table-cell">' +
+                        '<div class="text-[11px] font-bold text-slate-600">' + pct.toFixed(1) + '%</div>' +
+                        '<div class="w-full h-1.5 bg-slate-200 rounded-full overflow-hidden mt-0.5"><div class="h-full ' + it.color + '" style="width:' + Math.min(100, pct).toFixed(1) + '%"></div></div>' +
+                    '</td>' +
+                '</tr>';
+            }).join('');
+            document.getElementById('tfSingleTotal').textContent = fmtINR(s.totalCost);
+        }
+
+        // ============================================================
+        // 8. HIGH-RES 1600x1100 3D INFOGRAPHIC POSTER CANVAS
+        // ============================================================
+        function roundRectPath(ctx, x, y, w, h, r) {
+            ctx.beginPath();
+            ctx.moveTo(x + r, y);
+            ctx.lineTo(x + w - r, y);
+            ctx.quadraticCurveTo(x + w, y, x + w, y + r);
+            ctx.lineTo(x + w, y + h - r);
+            ctx.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+            ctx.lineTo(x + r, y + h);
+            ctx.quadraticCurveTo(x, y + h, x, y + h - r);
+            ctx.lineTo(x, y + r);
+            ctx.quadraticCurveTo(x, y, x + r, y);
+            ctx.closePath();
+        }
+
+        function drawDoubleArrow(ctx, x1, y1, x2, y2, color, width) {
+            const ang = Math.atan2(y2 - y1, x2 - x1);
+            const hl = 15;
+            ctx.save();
+            ctx.strokeStyle = '#ffffff';
+            ctx.lineWidth = width + 4;
+            ctx.lineCap = 'round';
+            ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke();
+            ctx.strokeStyle = color;
+            ctx.lineWidth = width;
+            ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke();
+            ctx.fillStyle = color;
+            ctx.beginPath();
+            ctx.moveTo(x1, y1);
+            ctx.lineTo(x1 + hl * Math.cos(ang - 0.5), y1 + hl * Math.sin(ang - 0.5));
+            ctx.lineTo(x1 + hl * Math.cos(ang + 0.5), y1 + hl * Math.sin(ang + 0.5));
+            ctx.closePath(); ctx.fill();
+            ctx.beginPath();
+            ctx.moveTo(x2, y2);
+            ctx.lineTo(x2 - hl * Math.cos(ang - 0.5), y2 - hl * Math.sin(ang - 0.5));
+            ctx.lineTo(x2 - hl * Math.cos(ang + 0.5), y2 - hl * Math.sin(ang + 0.5));
+            ctx.closePath(); ctx.fill();
+            ctx.restore();
+        }
+
+        function drawInfographicPoster() {
+            const canvas = document.getElementById('infographicCanvas');
+            if (!canvas || !state.totalBags) return;
+            const ctx = canvas.getContext('2d');
+            const s = state;
+            const W = 1600, H = 1100, sceneY = 670;
+            ctx.clearRect(0, 0, W, H);
+
+            // Sky
+            const sky = ctx.createLinearGradient(0, 0, 0, 290);
+            sky.addColorStop(0, '#c7e5fa');
+            sky.addColorStop(0.65, '#e6f4fe');
+            sky.addColorStop(1, '#f8fafc');
+            ctx.fillStyle = sky;
+            ctx.fillRect(0, 0, W, 290);
+
+            // Horizon Trees
+            [45, 135, 250, 365, 480, 1120, 1245, 1375, 1495, 1580].forEach(function (tx, i) {
+                const ty = i % 2 === 0 ? 242 : 230, r = i % 2 === 0 ? 70 : 84;
+                ctx.fillStyle = '#4a3728';
+                ctx.fillRect(tx - 6, ty + 20, 12, 48);
+                ctx.fillStyle = i % 2 === 0 ? '#2e6f26' : '#3a8430';
+                ctx.beginPath();
+                ctx.arc(tx, ty, r, 0, Math.PI * 2);
+                ctx.arc(tx - r * 0.55, ty + 15, r * 0.7, 0, Math.PI * 2);
+                ctx.arc(tx + r * 0.55, ty + 15, r * 0.7, 0, Math.PI * 2);
+                ctx.fill();
+            });
+
+            // Wall & Yard
+            ctx.fillStyle = '#d6c7b2';
+            ctx.fillRect(0, 282, W, 16);
+            const grd = ctx.createLinearGradient(0, 296, 0, sceneY);
+            grd.addColorStop(0, '#cfc2ae');
+            grd.addColorStop(0.5, '#dfd4c3');
+            grd.addColorStop(1, '#c4b39a');
+            ctx.fillStyle = grd;
+            ctx.fillRect(0, 296, W, sceneY - 296);
+
+            // 3D Projection
+            const pf = { x: 710, y: 568 }, pl = { x: 160, y: 442 }, pr = { x: 1435, y: 422 }, sh = 250;
+            function proj(u, v, h) {
+                return {
+                    x: pf.x + u * (pl.x - pf.x) + v * (pr.x - pf.x),
+                    y: pf.y + u * (pl.y - pf.y) + v * (pr.y - pf.y) - h * sh
+                };
+            }
+
+            // Ground Shadow
+            ctx.fillStyle = 'rgba(45,35,22,0.28)';
+            ctx.beginPath();
+            [proj(-0.07, -0.07, 0), proj(1.07, -0.07, 0), proj(1.07, 1.07, 0), proj(-0.07, 1.07, 0)].forEach(function (p, i) {
+                if (i === 0) ctx.moveTo(p.x, p.y + 6); else ctx.lineTo(p.x, p.y + 6);
+            });
+            ctx.closePath(); ctx.fill();
+
+            // Base Cement Bag Apron
+            ctx.fillStyle = '#e2e8f0';
+            ctx.strokeStyle = '#64748b';
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            [proj(-0.06, -0.06, 0), proj(1.06, -0.06, 0), proj(1.06, 1.06, 0), proj(-0.06, 1.06, 0)].forEach(function (p, i) {
+                if (i === 0) ctx.moveTo(p.x, p.y); else ctx.lineTo(p.x, p.y);
+            });
+            ctx.closePath(); ctx.fill(); ctx.stroke();
+
+            // Jute Paddy Sack Layers
+            const dL = Math.min(s.layers, 22);
+            const dU = Math.min(22, Math.max(6, s.patBaseBags));
+            const dV = Math.min(24, Math.max(6, s.rows * 2));
+            for (let l = 0; l < dL; l++) {
+                const h0 = 0.02 + (l / dL) * 0.98;
+                const h1 = 0.02 + ((l + 1) / dL) * 0.98;
+                for (let i = dU - 1; i >= 0; i--) {
+                    const st = l % 2 === 1 ? 0.015 : 0;
+                    const u0 = Math.max(0, i / dU - st), u1 = Math.min(1, (i + 1) / dU - st);
+                    if (u1 <= u0) continue;
+                    const bl = proj(u1, 0, h0), br = proj(u0, 0, h0), tr = proj(u0, 0, h1), tl = proj(u1, 0, h1);
+                    const g = ctx.createLinearGradient(tl.x, tl.y, bl.x, bl.y);
+                    g.addColorStop(0, '#d8be96'); g.addColorStop(0.6, '#b38f5e'); g.addColorStop(1, '#755630');
+                    ctx.fillStyle = g; ctx.strokeStyle = '#473219'; ctx.lineWidth = 1;
+                    ctx.beginPath(); ctx.moveTo(bl.x, bl.y); ctx.lineTo(br.x, br.y); ctx.lineTo(tr.x, tr.y); ctx.lineTo(tl.x, tl.y); ctx.closePath();
+                    ctx.fill(); ctx.stroke();
+                }
+                for (let j = dV - 1; j >= 0; j--) {
+                    const st = l % 2 === 0 ? 0.014 : 0;
+                    const v0 = Math.max(0, j / dV - st), v1 = Math.min(1, (j + 1) / dV - st);
+                    if (v1 <= v0) continue;
+                    const bl = proj(0, v0, h0), br = proj(0, v1, h0), tr = proj(0, v1, h1), tl = proj(0, v0, h1);
+                    const g = ctx.createLinearGradient(tl.x, tl.y, bl.x, bl.y);
+                    g.addColorStop(0, '#cfb286'); g.addColorStop(0.6, '#a4804f'); g.addColorStop(1, '#694c28');
+                    ctx.fillStyle = g; ctx.strokeStyle = '#3f2b14'; ctx.lineWidth = 1;
+                    ctx.beginPath(); ctx.moveTo(bl.x, bl.y); ctx.lineTo(br.x, br.y); ctx.lineTo(tr.x, tr.y); ctx.lineTo(tl.x, tl.y); ctx.closePath();
+                    ctx.fill(); ctx.stroke();
+                }
+            }
+
+            // Stack Roof
+            ctx.fillStyle = '#dec69e'; ctx.strokeStyle = '#5c4020'; ctx.lineWidth = 1.5;
+            ctx.beginPath();
+            [proj(0, 0, 1), proj(1, 0, 1), proj(1, 1, 1), proj(0, 1, 1)].forEach(function (p, i) {
+                if (i === 0) ctx.moveTo(p.x, p.y); else ctx.lineTo(p.x, p.y);
+            });
+            ctx.closePath(); ctx.fill(); ctx.stroke();
+
+            // Front Perimeter Bhusa-Filled Cement Bags
+            function drawRimBag(u0, v0, u1, v1, idx) {
+                const b1 = proj(u0, v0, 0), b2 = proj(u1, v0, 0), b4 = proj(u0, v1, 0);
+                const t1 = proj(u0, v0, 0.09), t2 = proj(u1, v0, 0.09), t3 = proj(u1, v1, 0.09), t4 = proj(u0, v1, 0.09);
+                ctx.strokeStyle = '#475569'; ctx.lineWidth = 1;
+                ctx.fillStyle = '#e2e8f0';
+                ctx.beginPath(); ctx.moveTo(b1.x, b1.y); ctx.lineTo(b2.x, b2.y); ctx.lineTo(t2.x, t2.y); ctx.lineTo(t1.x, t1.y); ctx.closePath(); ctx.fill(); ctx.stroke();
+                ctx.fillStyle = '#cbd5e1';
+                ctx.beginPath(); ctx.moveTo(b1.x, b1.y); ctx.lineTo(b4.x, b4.y); ctx.lineTo(t4.x, t4.y); ctx.lineTo(t1.x, t1.y); ctx.closePath(); ctx.fill(); ctx.stroke();
+                ctx.fillStyle = '#f8fafc';
+                ctx.beginPath(); ctx.moveTo(t1.x, t1.y); ctx.lineTo(t2.x, t2.y); ctx.lineTo(t3.x, t3.y); ctx.lineTo(t4.x, t4.y); ctx.closePath(); ctx.fill(); ctx.stroke();
+                ctx.fillStyle = idx % 2 === 0 ? '#dc2626' : '#1d4ed8';
+                ctx.fillRect((b1.x + t4.x) / 2 - 6, (b1.y + t4.y) / 2 - 2, 12, 3.5);
+            }
+            for (let i = 13; i >= 0; i--) drawRimBag(i / 14, -0.045, (i + 1) / 14, 0.005, i);
+            for (let j = 21; j >= 0; j--) drawRimBag(-0.045, j / 22, 0.005, (j + 1) / 22, j + 1);
+
+            // Tarpaulin Overlay
+            if (coverMode !== 'uncovered') {
+                const oh = coverMode === 'full_cover' ? 0.08 : 0.78;
+                const tF = proj(-0.015, -0.015, 1.01), tL = proj(1.015, -0.015, 1.01), tB = proj(1.015, 1.015, 1.01), tR = proj(-0.015, 1.015, 1.01);
+                const dF = proj(-0.018, -0.018, oh), dL = proj(1.018, -0.018, oh), dR = proj(-0.018, 1.018, oh);
+                const cg = ctx.createLinearGradient(tL.x, tL.y, tR.x, tR.y);
+                cg.addColorStop(0, '#1d63dc'); cg.addColorStop(0.5, '#2b7de9'); cg.addColorStop(1, '#1e40af');
+                ctx.fillStyle = cg; ctx.strokeStyle = '#0f2c6b'; ctx.lineWidth = 2.5;
+                ctx.beginPath(); ctx.moveTo(tF.x, tF.y); ctx.lineTo(tL.x, tL.y); ctx.lineTo(tB.x, tB.y); ctx.lineTo(tR.x, tR.y); ctx.closePath(); ctx.fill(); ctx.stroke();
+                ctx.fillStyle = '#154ec0';
+                ctx.beginPath(); ctx.moveTo(tF.x, tF.y); ctx.lineTo(tL.x, tL.y); ctx.lineTo(dL.x, dL.y); ctx.lineTo(dF.x, dF.y); ctx.closePath(); ctx.fill(); ctx.stroke();
+                ctx.fillStyle = '#103c96';
+                ctx.beginPath(); ctx.moveTo(tF.x, tF.y); ctx.lineTo(tR.x, tR.y); ctx.lineTo(dR.x, dR.y); ctx.lineTo(dF.x, dF.y); ctx.closePath(); ctx.fill(); ctx.stroke();
+
+                // White Ropes
+                ctx.strokeStyle = '#f8fafc'; ctx.lineWidth = 2.2;
+                for (let r = 1; r <= 4; r++) {
+                    const a = proj(r / 5, -0.018, oh), b = proj(r / 5, -0.03, 0.04);
+                    ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke();
+                }
+                for (let r = 1; r <= 6; r++) {
+                    const a = proj(-0.018, r / 7, oh), b = proj(-0.03, r / 7, 0.04);
+                    ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke();
+                }
+            }
+
+            // Title Banner
+            roundRectPath(ctx, 180, 14, 1240, 66, 33);
+            ctx.fillStyle = '#144518'; ctx.fill();
+            ctx.strokeStyle = '#facc15'; ctx.lineWidth = 3.5; ctx.stroke();
+            ctx.font = '900 31px "Noto Sans Devanagari", sans-serif';
+            const t1 = fmtIN(s.totalBags) + ' धान बोरियों (' + fmtIN(s.totalQuintals, 0) + ' क्विंटल) ';
+            const t2 = 'की सुरक्षित भंडारण योजना';
+            const tw = ctx.measureText(t1).width + ctx.measureText(t2).width;
+            const sx = (W - Math.min(1180, tw)) / 2;
+            ctx.fillStyle = '#ffe600'; ctx.fillText(t1, sx, 59);
+            ctx.fillStyle = '#ffffff'; ctx.fillText(t2, sx + ctx.measureText(t1).width, 59);
+
+            // Optional Center / Multi-Stack Pill
+            const bits = [];
+            if (s.centerName) bits.push(s.centerName);
+            if (s.stackCount > 1) bits.push('कुल ' + s.stackCount + ' स्टैक महायोग: ' + fmtIN(s.totalBags * s.stackCount) + ' बोरी • ' + fmtINR(s.grandTotalAllStacks));
+            if (bits.length) {
+                const sub = bits.join('  |  ');
+                ctx.font = '800 18px "Noto Sans Devanagari", sans-serif';
+                const sw = Math.min(1120, ctx.measureText(sub).width + 44);
+                roundRectPath(ctx, (W - sw) / 2, 86, sw, 34, 17);
+                ctx.fillStyle = '#fff59d'; ctx.fill();
+                ctx.strokeStyle = '#144518'; ctx.lineWidth = 2; ctx.stroke();
+                ctx.fillStyle = '#0f172a'; ctx.textAlign = 'center';
+                ctx.fillText(sub, W / 2, 109, sw - 20);
+                ctx.textAlign = 'left';
+            }
+
+            // Callout Boxes
+            ctx.textAlign = 'center';
+            // Right Formula Box
+            roundRectPath(ctx, 1340, 275, 240, 200, 18);
+            ctx.fillStyle = '#fff59d'; ctx.fill(); ctx.strokeStyle = '#334155'; ctx.lineWidth = 2.2; ctx.stroke();
+            ctx.fillStyle = '#0f172a'; ctx.font = '800 19px "Noto Sans Devanagari", sans-serif';
+            ctx.fillText('1 पट आधार =', 1460, 308);
+            ctx.fillStyle = '#dc2626'; ctx.font = '900 20px "Noto Sans Devanagari", sans-serif';
+            ctx.fillText(s.standing + ' + ' + s.laying + ' = ' + s.patBaseBags + ' बोरी', 1460, 336, 220);
+            ctx.strokeStyle = '#475569'; ctx.lineWidth = 1.6;
+            ctx.beginPath(); ctx.moveTo(1360, 352); ctx.lineTo(1560, 352); ctx.stroke();
+            ctx.fillStyle = '#0f172a'; ctx.font = '800 19px "Noto Sans Devanagari", sans-serif';
+            ctx.fillText('1 पूरा पट =', 1460, 382);
+            ctx.fillText(s.patBaseBags + ' × ' + s.layers + ' परत = ' + fmtIN(s.bagsPerFullPat), 1460, 409, 220);
+            ctx.fillStyle = '#dc2626'; ctx.font = '900 21px "Noto Sans Devanagari", sans-serif';
+            ctx.fillText(s.rows + ' पट = ' + fmtIN(s.totalBags) + ' बोरी', 1460, 446, 220);
+
+            // Left Height Arrow & Box
+            const ht = proj(1, 0, 1), hb = proj(1, 0, 0.02);
+            drawDoubleArrow(ctx, ht.x - 16, ht.y, hb.x - 16, hb.y, '#dc2626', 5);
+            roundRectPath(ctx, 16, 265, 118, 134, 16);
+            ctx.fillStyle = '#fff59d'; ctx.fill(); ctx.strokeStyle = '#334155'; ctx.lineWidth = 2.2; ctx.stroke();
+            ctx.fillStyle = '#0f172a'; ctx.font = '800 19px "Noto Sans Devanagari", sans-serif';
+            ctx.fillText('कुल ऊँचाई', 75, 304);
+            ctx.fillStyle = '#dc2626'; ctx.font = '900 22px "Noto Sans Devanagari", sans-serif';
+            ctx.fillText(s.layers + ' परत', 75, 342, 104);
+            ctx.fillStyle = '#334155'; ctx.font = '700 15px "Noto Sans Devanagari", sans-serif';
+            ctx.fillText('(' + s.heightFt + ' फीट)', 75, 374, 104);
+
+            // Width & Length Dimension Badges
+            drawDoubleArrow(ctx, 185, 500, 690, 615, '#dc2626', 5);
+            roundRectPath(ctx, 345, 542, 185, 42, 14);
+            ctx.fillStyle = '#fff59d'; ctx.fill(); ctx.strokeStyle = '#334155'; ctx.lineWidth = 2; ctx.stroke();
+            ctx.fillStyle = '#0f172a'; ctx.font = '800 18px "Noto Sans Devanagari", sans-serif';
+            ctx.fillText('चौड़ाई (' + s.widthFt + ' फीट)', 437, 569, 170);
+
+            drawDoubleArrow(ctx, 745, 615, 1430, 482, '#dc2626', 5);
+            roundRectPath(ctx, 1018, 534, 190, 42, 14);
+            ctx.fillStyle = '#fff59d'; ctx.fill(); ctx.strokeStyle = '#334155'; ctx.lineWidth = 2; ctx.stroke();
+            ctx.fillStyle = '#0f172a';
+            ctx.fillText('लंबाई (' + s.lengthFt + ' फीट)', 1113, 561, 175);
+            ctx.textAlign = 'left';
+
+            // Lower Dashboard Background
+            ctx.fillStyle = '#f8fafc';
+            ctx.fillRect(0, sceneY, W, H - sceneY);
+            const pY = 684, pH = 318;
+
+            // Panel 1: Top View
+            const p1X = 24, p1W = 540;
+            roundRectPath(ctx, p1X, pY + 14, p1W, pH - 14, 16);
+            ctx.fillStyle = '#e0f2fe'; ctx.fill(); ctx.strokeStyle = '#1e40af'; ctx.lineWidth = 3; ctx.stroke();
+            roundRectPath(ctx, p1X + 90, pY - 6, 360, 42, 21);
+            ctx.fillStyle = '#1e3a8a'; ctx.fill(); ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 2; ctx.stroke();
+            ctx.fillStyle = '#ffffff'; ctx.font = '800 21px "Noto Sans Devanagari", sans-serif'; ctx.textAlign = 'center';
+            ctx.fillText('ऊपर से दृश्य (Top View)', p1X + p1W / 2, pY + 22);
+
+            const gx = p1X + 66, gy = pY + 48, gw = p1W - 92, gh = pH - 110;
+            ctx.fillStyle = '#1d4ed8'; ctx.fillRect(gx, gy, gw, gh);
+            ctx.fillStyle = '#f8fafc'; ctx.fillRect(gx + 10, gy + 10, gw - 20, gh - 20);
+            const sx2 = gx + 20, sy2 = gy + 20, sw2 = gw - 40, sh2 = gh - 40;
+            const tc = Math.min(20, Math.max(4, s.rows)), tr = Math.min(14, Math.max(4, Math.round(s.patBaseBags / 2)));
+            for (let r = 0; r < tr; r++) {
+                for (let c = 0; c < tc; c++) {
+                    ctx.fillStyle = (r + c) % 2 === 0 ? '#c4a476' : '#b59262';
+                    ctx.fillRect(sx2 + c * (sw2 / tc) + 0.7, sy2 + r * (sh2 / tr) + 0.7, sw2 / tc - 1.4, sh2 / tr - 1.4);
+                }
+            }
+            // Top View Width Label (Rotated)
+            drawDoubleArrow(ctx, p1X + 34, gy + 6, p1X + 34, gy + gh - 6, '#dc2626', 3.5);
+            ctx.save();
+            ctx.translate(p1X + 28, gy + gh / 2);
+            ctx.rotate(-Math.PI / 2);
+            roundRectPath(ctx, -40, -13, 80, 26, 9);
+            ctx.fillStyle = '#fff59d'; ctx.fill(); ctx.strokeStyle = '#334155'; ctx.lineWidth = 1.4; ctx.stroke();
+            ctx.fillStyle = '#0f172a'; ctx.font = '800 15px "Noto Sans Devanagari", sans-serif';
+            ctx.fillText('चौड़ाई', 0, 5);
+            ctx.restore();
+            // Top View Length Label
+            drawDoubleArrow(ctx, gx + 8, gy + gh + 24, gx + gw - 8, gy + gh + 24, '#dc2626', 3.5);
+            roundRectPath(ctx, gx + gw / 2 - 48, gy + gh + 10, 96, 28, 10);
+            ctx.fillStyle = '#fff59d'; ctx.fill(); ctx.strokeStyle = '#334155'; ctx.lineWidth = 1.4; ctx.stroke();
+            ctx.fillStyle = '#0f172a'; ctx.font = '800 16px "Noto Sans Devanagari", sans-serif';
+            ctx.fillText('लंबाई', gx + gw / 2, gy + gh + 30);
+            ctx.textAlign = 'left';
+
+            // Panel 2: Cost Summary Card
+            const p2X = 584, p2W = 508;
+            roundRectPath(ctx, p2X, pY, p2W, pH, 16);
+            ctx.fillStyle = '#ffffff'; ctx.fill(); ctx.strokeStyle = '#1b7a28'; ctx.lineWidth = 3; ctx.stroke();
+            ctx.save();
+            roundRectPath(ctx, p2X, pY, p2W, 44, 14); ctx.clip();
+            ctx.fillStyle = '#1b7a28'; ctx.fillRect(p2X, pY, p2W, 44);
+            ctx.restore();
+            ctx.fillStyle = '#ffffff'; ctx.font = '800 22px "Noto Sans Devanagari", sans-serif'; ctx.textAlign = 'center';
+            ctx.fillText('कुल विवरण (प्रति स्टैक)', p2X + p2W / 2, pY + 30);
+            ctx.textAlign = 'left';
+
+            const rowsData = [
+                { l: 'धान स्टैक गणना', v: ': ' + s.patBaseBags + '×' + s.layers + '=' + s.bagsPerFullPat + '/पट × ' + s.rows + ' = ' + fmtIN(s.totalBags) + ' बोरी', hi: true },
+                { l: 'कुल वजन', v: ': ' + fmtIN(s.totalQuintals, 1) + ' क्विंटल (' + fmtIN(s.totalTons, 2) + ' टन)' },
+                { l: 'स्टैकिंग हमाल', v: ': ' + fmtINR(s.hamalCost) + ' (' + fmtIN(s.totalBags) + ' बोरी)' },
+                { l: 'सीमेंट बोरी व भूसा', v: ': ' + fmtIN(s.cementBags) + ' बोरी • ' + fmtIN(s.bhusaQuintals, 1) + ' क्विं. (' + fmtINR(s.bhusaCost) + ')' },
+                { l: 'भूसा भराई / सिलाई', v: ': ' + fmtINR(s.fillCost) + (s.cementBagsCost > 0 ? ' + बोरी ' + fmtINR(s.cementBagsCost) : '') },
+                { l: 'परिवहन भाड़ा', v: ': ' + fmtINR(s.transportCost) + (s.transportMode === 'per_vehicle' ? ' (' + s.vehicleTrips + ' गाड़ी)' : '') },
+                { l: 'तारपोलिन (' + s.tarpQty + ' नग)', v: ': ' + s.tarpShortTitle + ' ' + s.tarpLayerLabel + ' (' + fmtINR(s.tarpCost) + ')' },
+                { l: 'कुल अनुमानित लागत', v: ': ' + fmtINR(s.totalCost) + ' (₹' + s.perBagCost.toFixed(2) + '/बोरी)', tot: true }
+            ];
+            const rh = (pH - 46) / rowsData.length;
+            rowsData.forEach(function (rd, i) {
+                const ry = pY + 45 + i * rh;
+                if (rd.tot) { ctx.fillStyle = '#fef9c3'; ctx.fillRect(p2X + 3, ry, p2W - 6, rh - 2); }
+                else if (i % 2 === 1) { ctx.fillStyle = '#f0fdf4'; ctx.fillRect(p2X + 3, ry, p2W - 6, rh); }
+                if (i > 0) {
+                    ctx.strokeStyle = '#bbf7d0'; ctx.lineWidth = 1;
+                    ctx.beginPath(); ctx.moveTo(p2X + 4, ry); ctx.lineTo(p2X + p2W - 4, ry); ctx.stroke();
+                }
+                ctx.fillStyle = '#0f172a'; ctx.font = '700 15.5px "Noto Sans Devanagari", sans-serif';
+                ctx.fillText(rd.l, p2X + 12, ry + rh * 0.68, 162);
+                ctx.fillStyle = rd.tot ? '#b91c1c' : (rd.hi ? '#14532d' : '#0f172a');
+                ctx.font = (rd.tot || rd.hi ? '900' : '800') + ' 15.5px "Noto Sans Devanagari", sans-serif';
+                ctx.fillText(rd.v, p2X + 178, ry + rh * 0.68, p2W - 190);
+            });
+
+            // Panel 3: Key Highlights
+            const p3X = 1112, p3W = 464;
+            roundRectPath(ctx, p3X, pY, p3W, pH, 16);
+            ctx.fillStyle = '#ffffff'; ctx.fill(); ctx.strokeStyle = '#6a1b9a'; ctx.lineWidth = 3; ctx.stroke();
+            ctx.save();
+            roundRectPath(ctx, p3X, pY, p3W, 44, 14); ctx.clip();
+            ctx.fillStyle = '#6a1b9a'; ctx.fillRect(p3X, pY, p3W, 44);
+            ctx.restore();
+            ctx.fillStyle = '#ffffff'; ctx.font = '800 22px "Noto Sans Devanagari", sans-serif'; ctx.textAlign = 'center';
+            ctx.fillText('आवश्यक व्यवस्था', p3X + p3W / 2, pY + 30);
+            ctx.textAlign = 'left';
+
+            const checks = [
+                ['1 पट: (' + s.standing + '+' + s.laying + '=' + s.patBaseBags + ') × ' + s.layers + ' परत = ' + fmtIN(s.bagsPerFullPat) + ' बोरी', '× ' + s.rows + ' पट = ' + fmtIN(s.totalBags) + ' बोरी (' + fmtIN(s.totalQuintals, 0) + ' क्विं.)।'],
+                ['नीचे ' + fmtIN(s.cementBags) + ' सीमेंट बोरी × ' + s.bhusaPerBagKg + ' किग्रा भूसा', 'भराई व सिलाई सहित डनेज योग: ' + fmtINR(s.dunnageSubtotal) + '।'],
+                ['धान स्टैकिंग / छलनी हमाल: ' + fmtINR(s.hamalCost), 'दर: ' + (s.hamalMode === 'per_bag' ? '₹' + s.hamalRate + '/बोरी' : 'एकमुश्त') + (s.miscCost > 0 ? ' • अन्य: ' + fmtINR(s.miscCost) : '') + '।'],
+                ['तारपोलिन: ' + s.tarpShortTitle + ' (' + s.tarpQty + ' नग)', s.stackCount > 1 ? s.stackCount + ' स्टैक महायोग: ' + fmtINR(s.grandTotalAllStacks) : 'कुल लागत: ' + fmtINR(s.totalCost) + ' (₹' + s.perQuintalCost.toFixed(2) + '/क्विं.)']
+            ];
+            checks.forEach(function (lines, idx) {
+                const cy = pY + 78 + idx * 62;
+                ctx.fillStyle = '#16a34a';
+                ctx.beginPath(); ctx.arc(p3X + 28, cy + 4, 14, 0, Math.PI * 2); ctx.fill();
+                ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 3;
+                ctx.beginPath(); ctx.moveTo(p3X + 22, cy + 4); ctx.lineTo(p3X + 27, cy + 9); ctx.lineTo(p3X + 35, cy - 2); ctx.stroke();
+                ctx.fillStyle = idx === 3 ? '#1e3a8a' : '#0f172a';
+                ctx.font = (idx === 3 ? '800' : '700') + ' 16.5px "Noto Sans Devanagari", sans-serif';
+                ctx.fillText(lines[0], p3X + 52, cy, p3W - 66);
+                ctx.fillText(lines[1], p3X + 52, cy + 23, p3W - 66);
+            });
+
+            // Footer Pill
+            roundRectPath(ctx, 110, 1022, 1380, 56, 28);
+            ctx.fillStyle = '#0c2461'; ctx.fill(); ctx.strokeStyle = '#3b82f6'; ctx.lineWidth = 2.5; ctx.stroke();
+            ctx.fillStyle = '#ffe600'; ctx.font = '800 20px "Noto Sans Devanagari", sans-serif'; ctx.textAlign = 'center';
+            ctx.fillText('नोट : सीमेंट बोरी (' + fmtIN(s.cementBags) + '), भूसा (' + fmtIN(s.bhusaQuintals, 1) + ' क्विं.) व तारपोलिन की अंतिम मात्रा वास्तविक स्टैक माप के अनुसार तय होगी।', W / 2, 1057, 1340);
+            ctx.textAlign = 'left';
+        }
+
+        // ============================================================
+        // 9. EXPORTS: PURE-JS A4 PDF, PNG, EXCEL/CSV, WHATSAPP, COPY
+        // ============================================================
+        function triggerBlobDownload(blob, filename) {
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = filename;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            setTimeout(function () { URL.revokeObjectURL(url); }, 15000);
+        }
+
+        function buildSummaryText() {
+            const s = state;
+            const out = [];
+            if (s.centerName) out.push('📍 *' + s.centerName + '*');
+            out.push('🌾 *' + fmtIN(s.totalBags) + ' धान बोरियों (' + fmtIN(s.totalQuintals, 1) + ' क्विंटल) की भंडारण योजना*');
+            out.push('• स्टैक: (' + s.standing + '+' + s.laying + '=' + s.patBaseBags + ') × ' + s.layers + ' परत = ' + fmtIN(s.bagsPerFullPat) + '/पट × ' + s.rows + ' पट = ' + fmtIN(s.totalBags) + ' बोरी');
+            out.push('• धान स्टैकिंग हमाल: ' + fmtINR(s.hamalCost));
+            out.push('• सीमेंट बोरी व भूसा: ' + fmtIN(s.cementBags) + ' बोरी × ' + s.bhusaPerBagKg + ' किग्रा = ' + fmtIN(s.bhusaQuintals, 2) + ' क्विं. (' + fmtINR(s.bhusaCost) + ')');
+            if (s.cementBagsCost > 0) out.push('• खाली सीमेंट बोरी: ' + fmtINR(s.cementBagsCost));
+            out.push('• भूसा भराई व सिलाई: ' + fmtINR(s.fillCost));
+            out.push('• परिवहन भाड़ा: ' + fmtINR(s.transportCost));
+            out.push('• तारपोलिन: ' + s.tarpFormulaText + ' = ' + fmtINR(s.tarpCost));
+            if (s.miscCost > 0) out.push('• अन्य खर्च: ' + fmtINR(s.miscCost));
+            out.push('• *प्रति स्टैक कुल लागत: ' + fmtINR(s.totalCost) + '* (₹' + s.perBagCost.toFixed(2) + '/बोरी | ₹' + s.perQuintalCost.toFixed(2) + '/क्विं.)');
+            if (s.stackCount > 1) {
+                out.push('📦 *कुल ' + s.stackCount + ' स्टैक महायोग: ' + fmtINR(s.grandTotalAllStacks) + '* (' + fmtIN(s.totalBags * s.stackCount) + ' बोरी)');
+            }
+            return out.join('\n');
+        }
+
+        function copyTextSummary(silent) {
+            const text = buildSummaryText();
+            try {
+                const ta = document.createElement('textarea');
+                ta.value = text;
+                ta.style.position = 'fixed';
+                ta.style.opacity = '0';
+                document.body.appendChild(ta);
+                ta.select();
+                document.execCommand('copy');
+                document.body.removeChild(ta);
+                if (!silent) showToast('पूरा विवरण कॉपी हो गया! WhatsApp पर पेस्ट करें।');
+            } catch (e) {
+                if (!silent) showToast('कॉपी करने में समस्या आई।');
+            }
+        }
+
+        function downloadPosterPNG() {
+            drawInfographicPoster();
+            const c = document.getElementById('infographicCanvas');
+            c.toBlob(function (blob) {
+                if (!blob) return;
+                triggerBlobDownload(blob, 'Dhan-Yojana-' + state.totalBags + 'Bags.png');
+                showToast('3D पोस्टर (PNG) डाउनलोड हो गया!');
+            }, 'image/png', 1.0);
+        }
+
+        function buildA4PdfBlob() {
+            drawInfographicPoster();
+            const s = state;
+            const PW = 1240, PH = 1754;
+            const c = document.createElement('canvas');
+            c.width = PW; c.height = PH;
+            const ctx = c.getContext('2d');
+
+            ctx.fillStyle = '#ffffff';
+            ctx.fillRect(0, 0, PW, PH);
+
+            // Header
+            roundRectPath(ctx, 40, 34, PW - 80, 96, 20);
+            ctx.fillStyle = '#144518'; ctx.fill();
+            ctx.strokeStyle = '#d4af37'; ctx.lineWidth = 4; ctx.stroke();
+            ctx.fillStyle = '#ffe600'; ctx.font = '900 32px "Noto Sans Devanagari", sans-serif'; ctx.textAlign = 'center';
+            ctx.fillText('धान भंडारण योजना एवं अनुमानित लागत पत्रक', PW / 2, 78);
+            const dt = new Date().toLocaleDateString('hi-IN', { day: '2-digit', month: 'short', year: 'numeric' });
+            ctx.fillStyle = '#ecfdf5'; ctx.font = '700 18px "Noto Sans Devanagari", sans-serif';
+            ctx.fillText((s.centerName ? 'केंद्र/समिति: ' + s.centerName + '   |   ' : '') + 'दिनांक: ' + dt + '   |   कुल स्टैक: ' + s.stackCount, PW / 2, 112, PW - 120);
+            ctx.textAlign = 'left';
+
+            // 4 KPI Boxes
+            const kpis = [
+                { t: 'कुल धान (' + s.stackCount + ' स्टैक)', v: fmtIN(s.totalBags * s.stackCount) + ' बोरी', sub: fmtIN(s.totalQuintals * s.stackCount, 1) + ' क्विं.', b: '#16a34a', bg: '#f0fdf4' },
+                { t: 'सीमेंट बोरी व भूसा', v: fmtIN(s.cementBags * s.stackCount) + ' बोरी', sub: fmtIN(s.bhusaQuintals * s.stackCount, 2) + ' क्विं. भूसा', b: '#d97706', bg: '#fffbeb' },
+                { t: 'तारपोलिन (' + (s.tarpQty * s.stackCount) + ' नग)', v: s.tarpShortTitle, sub: s.tarpSubtitle, b: '#2563eb', bg: '#eff6ff' },
+                { t: 'कुल अनुमानित लागत', v: fmtINR(s.grandTotalAllStacks), sub: '₹' + s.perBagCost.toFixed(2) + '/बोरी • ₹' + s.perQuintalCost.toFixed(2) + '/क्विं.', b: '#144518', bg: '#fef9c3' }
+            ];
+            const kw = (PW - 80 - 36) / 4;
+            kpis.forEach(function (k, i) {
+                const kx = 40 + i * (kw + 12);
+                roundRectPath(ctx, kx, 148, kw, 92, 14);
+                ctx.fillStyle = k.bg; ctx.fill(); ctx.strokeStyle = k.b; ctx.lineWidth = 2.5; ctx.stroke();
+                ctx.fillStyle = '#334155'; ctx.font = '700 15px "Noto Sans Devanagari", sans-serif';
+                ctx.fillText(k.t, kx + 14, 174, kw - 24);
+                ctx.fillStyle = '#0f172a'; ctx.font = '900 22px "Noto Sans Devanagari", sans-serif';
+                ctx.fillText(k.v, kx + 14, 206, kw - 24);
+                ctx.fillStyle = '#475569'; ctx.font = '700 14px "Noto Sans Devanagari", sans-serif';
+                ctx.fillText(k.sub, kx + 14, 230, kw - 24);
+            });
+
+            // Cost Table
+            const tX = 40, tY = 262, tW = PW - 80;
+            const items = getCostItems(s);
+            const rowH = 52;
+            const tH = 48 + items.length * rowH + 54;
+            ctx.save();
+            roundRectPath(ctx, tX, tY, tW, tH, 14); ctx.clip();
+            ctx.fillStyle = '#1e293b'; ctx.fillRect(tX, tY, tW, 48);
+            ctx.fillStyle = '#ffffff'; ctx.font = '800 17px "Noto Sans Devanagari", sans-serif';
+            ctx.fillText('क्र.', tX + 16, tY + 31);
+            ctx.fillText('मद / विवरण', tX + 64, tY + 31);
+            ctx.fillText('मात्रा / सूत्र', tX + 350, tY + 31);
+            ctx.textAlign = 'right';
+            ctx.fillText('दर', tX + 860, tY + 31);
+            ctx.fillText('1 स्टैक (₹)', tX + (s.stackCount > 1 ? 1005 : tW - 18), tY + 31);
+            if (s.stackCount > 1) ctx.fillText(s.stackCount + ' स्टैक (₹)', tX + tW - 18, tY + 31);
+            ctx.textAlign = 'left';
+
+            items.forEach(function (it, i) {
+                const ry = tY + 48 + i * rowH;
+                ctx.fillStyle = i % 2 === 1 ? '#f8fafc' : '#ffffff';
+                ctx.fillRect(tX, ry, tW, rowH);
+                ctx.strokeStyle = '#e2e8f0'; ctx.lineWidth = 1;
+                ctx.beginPath(); ctx.moveTo(tX, ry); ctx.lineTo(tX + tW, ry); ctx.stroke();
+                ctx.fillStyle = '#475569'; ctx.font = '700 16px "Noto Sans Devanagari", sans-serif';
+                ctx.fillText(String(i + 1), tX + 18, ry + 33);
+                ctx.fillStyle = '#0f172a'; ctx.font = '800 16px "Noto Sans Devanagari", sans-serif';
+                ctx.fillText(it.name, tX + 64, ry + 33, 275);
+                ctx.fillStyle = '#334155'; ctx.font = '600 15px "Noto Sans Devanagari", sans-serif';
+                ctx.fillText(it.formula, tX + 350, ry + 33, 390);
+                ctx.textAlign = 'right';
+                ctx.fillStyle = '#334155'; ctx.font = '700 15px "Noto Sans Devanagari", sans-serif';
+                ctx.fillText(it.rate, tX + 860, ry + 33, 120);
+                ctx.fillStyle = '#0f172a'; ctx.font = '900 17px "Noto Sans Devanagari", sans-serif';
+                ctx.fillText(fmtINR(it.amount), tX + (s.stackCount > 1 ? 1005 : tW - 18), ry + 33, 130);
+                if (s.stackCount > 1) ctx.fillText(fmtINR(it.amount * s.stackCount), tX + tW - 18, ry + 33, 140);
+                ctx.textAlign = 'left';
+            });
+
+            const fy = tY + 48 + items.length * rowH;
+            ctx.fillStyle = '#144518'; ctx.fillRect(tX, fy, tW, 54);
+            ctx.fillStyle = '#ffffff'; ctx.font = '900 19px "Noto Sans Devanagari", sans-serif';
+            ctx.fillText('कुल अनुमानित लागत (महायोग):', tX + 64, fy + 35);
+            ctx.fillStyle = '#ffe600'; ctx.textAlign = 'right'; ctx.font = '900 22px "Noto Sans Devanagari", sans-serif';
+            ctx.fillText(fmtINR(s.totalCost), tX + (s.stackCount > 1 ? 1005 : tW - 18), fy + 35);
+            if (s.stackCount > 1) ctx.fillText(fmtINR(s.grandTotalAllStacks), tX + tW - 18, fy + 35);
+            ctx.textAlign = 'left';
+            ctx.restore();
+            roundRectPath(ctx, tX, tY, tW, tH, 14);
+            ctx.strokeStyle = '#94a3b8'; ctx.lineWidth = 2; ctx.stroke();
+
+            // Embedded 3D Poster
+            const postTop = tY + tH + 28;
+            const postW = PW - 80;
+            const postH = Math.min(PH - postTop - 95, Math.round(postW * 1100 / 1600));
+            const drawW = Math.round(postH * 1600 / 1100);
+            const drawX = (PW - drawW) / 2;
+            const src = document.getElementById('infographicCanvas');
+            ctx.drawImage(src, drawX, postTop, drawW, postH);
+            ctx.strokeStyle = '#64748b'; ctx.lineWidth = 2;
+            ctx.strokeRect(drawX, postTop, drawW, postH);
+
+            // Signature Footer
+            ctx.strokeStyle = '#475569'; ctx.lineWidth = 1.5;
+            ctx.beginPath(); ctx.moveTo(60, PH - 48); ctx.lineTo(340, PH - 48); ctx.stroke();
+            ctx.beginPath(); ctx.moveTo(PW - 340, PH - 48); ctx.lineTo(PW - 60, PH - 48); ctx.stroke();
+            ctx.fillStyle = '#334155'; ctx.font = '700 15px "Noto Sans Devanagari", sans-serif';
+            ctx.textAlign = 'center';
+            ctx.fillText('तैयारकर्ता / ऑपरेटर हस्ताक्षर', 200, PH - 24);
+            ctx.fillText('समिति प्रबंधक / प्रभारी हस्ताक्षर', PW - 200, PH - 24);
+
+            // Encode Canvas JPEG into standards-compliant single-page PDF 1.4
+            const dataUrl = c.toDataURL('image/jpeg', 0.92);
+            const bin = atob(dataUrl.split(',')[1]);
+            const imgBytes = new Uint8Array(bin.length);
+            for (let i = 0; i < bin.length; i++) imgBytes[i] = bin.charCodeAt(i);
+
+            const enc = new TextEncoder();
+            const chunks = [];
+            let len = 0;
+            const offsets = [];
+
+            function pushBytes(b) { chunks.push(b); len += b.length; }
+            function pushStr(str) { pushBytes(enc.encode(str)); }
+
+            pushBytes(new Uint8Array([0x25, 0x50, 0x44, 0x46, 0x2D, 0x31, 0x2E, 0x34, 0x0A, 0x25, 0xE2, 0xE3, 0xCF, 0xD3, 0x0A]));
+            offsets.push(len); pushStr('1 0 obj\n<< /Type /Catalog /Pages 2 0 R >>\nendobj\n');
+            offsets.push(len); pushStr('2 0 obj\n<< /Type /Pages /Kids [3 0 R] /Count 1 >>\nendobj\n');
+            offsets.push(len); pushStr('3 0 obj\n<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595.28 841.89] /Resources << /XObject << /Im0 4 0 R >> >> /Contents 5 0 R >>\nendobj\n');
+            offsets.push(len);
+            pushStr('4 0 obj\n<< /Type /XObject /Subtype /Image /Width ' + PW + ' /Height ' + PH + ' /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ' + imgBytes.length + ' >>\nstream\n');
+            pushBytes(imgBytes);
+            pushStr('\nendstream\nendobj\n');
+            const streamCmd = 'q\n595.28 0 0 841.89 0 0 cm\n/Im0 Do\nQ\n';
+            offsets.push(len);
+            pushStr('5 0 obj\n<< /Length ' + streamCmd.length + ' >>\nstream\n' + streamCmd + 'endstream\nendobj\n');
+
+            const xrefPos = len;
+            pushStr('xref\n0 ' + (offsets.length + 1) + '\n0000000000 65535 f \n');
+            offsets.forEach(function (off) {
+                pushStr(String(off).padStart(10, '0') + ' 00000 n \n');
+            });
+            pushStr('trailer\n<< /Size ' + (offsets.length + 1) + ' /Root 1 0 R >>\nstartxref\n' + xrefPos + '\n%%EOF');
+
+            return new Blob(chunks, { type: 'application/pdf' });
+        }
+
+        function downloadA4PDF() {
+            try {
+                const blob = buildA4PdfBlob();
+                triggerBlobDownload(blob, 'Dhan-Bhandaran-Yojana-' + state.totalBags + 'Bags.pdf');
+                showToast('A4 PDF (डेटा + 3D पोस्टर) डाउनलोड हो गई!');
+            } catch (e) {
+                showToast('PDF बनाने में समस्या आई।');
+            }
+        }
+
+        async function sharePDFWhatsApp() {
+            const summary = buildSummaryText();
+            try {
+                const blob = buildA4PdfBlob();
+                const file = new File([blob], 'Dhan-Yojana-' + state.totalBags + 'Bags.pdf', { type: 'application/pdf' });
+                if (navigator.canShare && navigator.canShare({ files: [file] })) {
+                    await navigator.share({ title: 'धान भंडारण योजना', text: summary, files: [file] });
+                    return;
+                }
+                triggerBlobDownload(blob, 'Dhan-Yojana-' + state.totalBags + 'Bags.pdf');
+            } catch (e) {
+                if (e && e.name === 'AbortError') return;
+            }
+            copyTextSummary(true);
+            document.getElementById('waOpenLink').href = 'https://wa.me/?text=' + encodeURIComponent(summary);
+            openModal('waModal');
+        }
+
+        function downloadExcel() {
+            const s = state;
+            const items = getCostItems(s);
+            if (typeof XLSX !== 'undefined') {
+                try {
+                    const wb = XLSX.utils.book_new();
+                    const wsData = [
+                        ['धान भंडारण योजना एवं लागत विवरण', '', '', '', '', ''],
+                        ['केंद्र / समिति', s.centerName || '-', 'कुल स्टैक', s.stackCount, 'दिनांक', new Date().toLocaleDateString('hi-IN')],
+                        ['स्टैक सूत्र', '(' + s.standing + '+' + s.laying + '=' + s.patBaseBags + ') × ' + s.layers + ' = ' + s.bagsPerFullPat + '/पट × ' + s.rows + ' पट', 'कुल बोरी', s.totalBags * s.stackCount, 'कुल क्विंटल', round2(s.totalQuintals * s.stackCount)],
+                        [],
+                        ['क्र.', 'मद / विवरण', 'मात्रा / सूत्र', 'दर', '1 स्टैक (₹)', 'कुल स्टैक (₹)']
+                    ];
+                    items.forEach(function (it, idx) {
+                        const r = idx + 6;
+                        wsData.push([idx + 1, it.name, it.formula, it.rate, round2(it.amount), { f: 'E' + r + '*$D$2' }]);
+                    });
+                    const lastR = items.length + 5;
+                    wsData.push(['', 'कुल अनुमानित लागत', '', '', { f: 'SUM(E6:E' + lastR + ')' }, { f: 'SUM(F6:F' + lastR + ')' }]);
+                    const ws1 = XLSX.utils.aoa_to_sheet(wsData);
+                    ws1['!cols'] = [{ wch: 6 }, { wch: 28 }, { wch: 42 }, { wch: 18 }, { wch: 14 }, { wch: 15 }];
+                    XLSX.utils.book_append_sheet(wb, ws1, 'भंडारण_योजना');
+
+                    // Sheet 2: Editable Tarpaulin Rate Sheet with formulas
+                    const rateRows = [['GRADE', 'SIZE', 'GSM', 'WT (KG)', 'HDPE PRICE', 'HDPE VALUE', 'MULTI PRICE', 'MULTI VALUE']];
+                    tarpRates.forEach(function (r, idx) {
+                        const rn = idx + 2;
+                        rateRows.push([r.grade, r.size, r.gsm, r.wt, r.hdpePrice, { f: 'ROUND(D' + rn + '*E' + rn + ',2)' }, r.multiPrice, { f: 'ROUND(D' + rn + '*G' + rn + ',2)' }]);
+                    });
+                    const ws2 = XLSX.utils.aoa_to_sheet(rateRows);
+                    XLSX.utils.book_append_sheet(wb, ws2, 'तारपोलिन_दर_तालिका');
+
+                    // Sheet 3: Saved Records
+                    const recs = getRecords();
+                    const recRows = [['दिनांक', 'केंद्र / समिति', 'स्टैक', 'कुल बोरी', 'क्विंटल', 'सीमेंट बोरी', 'तारपोलिन', 'कुल लागत (₹)']];
+                    recs.forEach(function (rc) {
+                        recRows.push([rc.date, rc.centerName || '-', rc.stackCount, rc.totalBags * rc.stackCount, round2(rc.totalQuintals * rc.stackCount), rc.cementBags * rc.stackCount, rc.tarpLabel, round2(rc.grandTotal)]);
+                    });
+                    const ws3 = XLSX.utils.aoa_to_sheet(recRows);
+                    XLSX.utils.book_append_sheet(wb, ws3, 'सेव_रिकॉर्ड्स');
+
+                    XLSX.writeFile(wb, 'Dhan-Bhandaran-' + s.totalBags + 'Bags.xlsx');
+                    showToast('Excel (.xlsx) फाइल 3 शीट के साथ डाउनलोड हो गई!');
+                    return;
+                } catch (e) {}
+            }
+            // Offline UTF-8 BOM CSV fallback
+            const csvLines = [['क्र.', 'मद / विवरण', 'मात्रा / सूत्र', 'दर', '1 स्टैक (₹)', 'कुल स्टैक (₹)']];
+            items.forEach(function (it, i) {
+                csvLines.push([i + 1, it.name, it.formula, it.rate, round2(it.amount), round2(it.amount * s.stackCount)]);
+            });
+            csvLines.push(['', 'कुल अनुमानित लागत', '', '', round2(s.totalCost), round2(s.grandTotalAllStacks)]);
+            const csvText = '\uFEFF' + csvLines.map(function (row) {
+                return row.map(function (cell) { return '"' + String(cell).replace(/"/g, '""') + '"'; }).join(',');
+            }).join('\n');
+            triggerBlobDownload(new Blob([csvText], { type: 'text/csv;charset=utf-8;' }), 'Dhan-Bhandaran-' + s.totalBags + 'Bags.csv');
+            showToast('CSV (Excel संगत) फाइल डाउनलोड हो गई!');
+        }
+
+        // ============================================================
+        // 10. PURE-JS OFFLINE GITHUB PWA ZIP GENERATOR (All 6 Files)
+        // ============================================================
+        function createZipBlob(entries) {
+            const table = new Uint32Array(256);
+            for (let n = 0; n < 256; n++) {
+                let c = n;
+                for (let k = 0; k < 8; k++) c = (c & 1) ? (0xedb88320 ^ (c >>> 1)) : (c >>> 1);
+                table[n] = c >>> 0;
+            }
+            function crc32(bytes) {
+                let crc = 0xffffffff;
+                for (let i = 0; i < bytes.length; i++) crc = table[(crc ^ bytes[i]) & 0xff] ^ (crc >>> 8);
+                return (crc ^ 0xffffffff) >>> 0;
+            }
+            const enc = new TextEncoder();
+            const now = new Date();
+            const dosTime = ((now.getHours() & 0x1f) << 11) | ((now.getMinutes() & 0x3f) << 5) | ((now.getSeconds() >> 1) & 0x1f);
+            const dosDate = (((Math.max(1980, now.getFullYear()) - 1980) & 0x7f) << 9) | (((now.getMonth() + 1) & 0x0f) << 5) | (now.getDate() & 0x1f);
+            const localParts = [], centralParts = [];
+            let offset = 0;
+
+            entries.forEach(function (entry) {
+                const nameBytes = enc.encode(entry.name);
+                const data = entry.data instanceof Uint8Array ? entry.data : enc.encode(String(entry.data));
+                const crc = crc32(data), size = data.length;
+
+                const lh = new Uint8Array(30 + nameBytes.length);
+                const lhv = new DataView(lh.buffer);
+                lhv.setUint32(0, 0x04034b50, true);
+                lhv.setUint16(4, 20, true);
+                lhv.setUint16(6, 0x0800, true);
+                lhv.setUint16(8, 0, true);
+                lhv.setUint16(10, dosTime, true);
+                lhv.setUint16(12, dosDate, true);
+                lhv.setUint32(14, crc, true);
+                lhv.setUint32(18, size, true);
+                lhv.setUint32(22, size, true);
+                lhv.setUint16(26, nameBytes.length, true);
+                lhv.setUint16(28, 0, true);
+                lh.set(nameBytes, 30);
+                localParts.push(lh, data);
+
+                const cd = new Uint8Array(46 + nameBytes.length);
+                const cdv = new DataView(cd.buffer);
+                cdv.setUint32(0, 0x02014b50, true);
+                cdv.setUint16(4, 20, true);
+                cdv.setUint16(6, 20, true);
+                cdv.setUint16(8, 0x0800, true);
+                cdv.setUint16(10, 0, true);
+                cdv.setUint16(12, dosTime, true);
+                cdv.setUint16(14, dosDate, true);
+                cdv.setUint32(16, crc, true);
+                cdv.setUint32(20, size, true);
+                cdv.setUint32(24, size, true);
+                cdv.setUint16(28, nameBytes.length, true);
+                cdv.setUint32(42, offset, true);
+                cd.set(nameBytes, 46);
+                centralParts.push(cd);
+                offset += lh.length + data.length;
+            });
+
+            let cdSize = 0;
+            centralParts.forEach(function (p) { cdSize += p.length; });
+            const eocd = new Uint8Array(22);
+            const ev = new DataView(eocd.buffer);
+            ev.setUint32(0, 0x06054b50, true);
+            ev.setUint16(8, entries.length, true);
+            ev.setUint16(10, entries.length, true);
+            ev.setUint32(12, cdSize, true);
+            ev.setUint32(16, offset, true);
+
+            return new Blob(localParts.concat(centralParts, [eocd]), { type: 'application/zip' });
+        }
+
+        function makeAppIconPngBytes(size) {
+            const c = document.createElement('canvas');
+            c.width = size; c.height = size;
+            const ctx = c.getContext('2d');
+            const r = Math.round(size * 0.19);
+            roundRectPath(ctx, 0, 0, size, size, r);
+            ctx.fillStyle = '#144518'; ctx.fill();
+            const pad = Math.round(size * 0.045);
+            roundRectPath(ctx, pad, pad, size - pad * 2, size - pad * 2, Math.round(r * 0.85));
+            ctx.strokeStyle = '#d4af37'; ctx.lineWidth = Math.max(4, Math.round(size * 0.028)); ctx.stroke();
+
+            const sc = size / 512;
+            ctx.strokeStyle = '#ffe600';
+            ctx.lineWidth = Math.max(6, Math.round(size * 0.055));
+            ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+            ctx.beginPath();
+            ctx.moveTo(96 * sc, 195 * sc); ctx.lineTo(256 * sc, 108 * sc); ctx.lineTo(416 * sc, 195 * sc);
+            ctx.moveTo(144 * sc, 240 * sc); ctx.lineTo(368 * sc, 240 * sc);
+            ctx.moveTo(126 * sc, 290 * sc); ctx.lineTo(386 * sc, 290 * sc);
+            ctx.moveTo(108 * sc, 340 * sc); ctx.lineTo(404 * sc, 340 * sc);
+            ctx.stroke();
+
+            ctx.fillStyle = '#ffe600';
+            ctx.font = '900 ' + Math.round(size * 0.145) + 'px "Noto Sans Devanagari", sans-serif';
+            ctx.textAlign = 'center';
+            ctx.fillText('धान', size / 2, Math.round(size * 0.87));
+
+            const bin = atob(c.toDataURL('image/png').split(',')[1]);
+            const bytes = new Uint8Array(bin.length);
+            for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+            return bytes;
+        }
+
+        function buildCleanIndexHtml() {
+            const clone = document.documentElement.cloneNode(true);
+            const keepScripts = ['appTwCdn', 'appXlsxCdn', 'appTwConfig', 'appMainScript'];
+            clone.querySelectorAll('script').forEach(function (sc) {
+                if (keepScripts.indexOf(sc.id) === -1) sc.remove();
+            });
+            clone.querySelectorAll('style').forEach(function (st) {
+                if (st.id !== 'appCustomStyles') st.remove();
+            });
+            const head = clone.querySelector('head');
+            if (head) {
+                head.querySelectorAll('link[rel="manifest"], link[rel="apple-touch-icon"]').forEach(function (lk) { lk.remove(); });
+                const ml = document.createElement('link');
+                ml.setAttribute('rel', 'manifest'); ml.setAttribute('href', './manifest.json');
+                head.appendChild(ml);
+                const al = document.createElement('link');
+                al.setAttribute('rel', 'apple-touch-icon'); al.setAttribute('href', './icon-192.png');
+                head.appendChild(al);
+            }
+            const body = clone.querySelector('body');
+            if (body) body.classList.add('is-locked');
+            const auth = clone.querySelector('#authOverlay');
+            if (auth) auth.classList.remove('hidden');
+            ['#appShell', '#exportModal', '#zipModal', '#waModal', '#authSettingsModal', '#toastBanner', '#loginErrorBox', '#authSettingsErr', '#installAppBtn', '#rateSheetWrapper', '#rateSheetEditBtns'].forEach(function (sel) {
+                const el = clone.querySelector(sel);
+                if (el) el.classList.add('hidden');
+            });
+            ['#tbodyPremium', '#tbodyMediumBlack', '#costBreakdownBody', '#recordsList', '#tarpSizeGsm'].forEach(function (sel) {
+                const el = clone.querySelector(sel);
+                if (el) el.innerHTML = '';
+            });
+            return '<!DOCTYPE html>\n' + clone.outerHTML;
+        }
+
+        function buildGitHubBundleEntries() {
+            const manifestJson = JSON.stringify({
+                name: 'धान भंडारण योजना एवं लागत कैलकुलेटर',
+                short_name: 'धान भंडारण',
+                description: 'धान भंडारण योजना, एडिटेबल तारपोलिन दर तालिका, A4 PDF, Excel एवं 3D पोस्टर PWA ऐप',
+                start_url: './index.html',
+                scope: './',
+                display: 'standalone',
+                orientation: 'portrait-primary',
+                background_color: '#eef2f6',
+                theme_color: '#144518',
+                lang: 'hi',
+                icons: [
+                    { src: './icon-192.png', sizes: '192x192', type: 'image/png', purpose: 'any maskable' },
+                    { src: './icon-512.png', sizes: '512x512', type: 'image/png', purpose: 'any maskable' }
+                ]
+            }, null, 2);
+
+            const swJs = [
+                "const CACHE_NAME = 'dhan-bhandaran-pwa-v8';",
+                "const ASSETS = ['./', './index.html', './manifest.json', './icon-192.png', './icon-512.png'];",
+                "self.addEventListener('install', function (e) {",
+                "  e.waitUntil(caches.open(CACHE_NAME).then(function (c) { return c.addAll(ASSETS); }).catch(function () {}));",
+                "  self.skipWaiting();",
+                "});",
+                "self.addEventListener('activate', function (e) {",
+                "  e.waitUntil(caches.keys().then(function (keys) {",
+                "    return Promise.all(keys.filter(function (k) { return k !== CACHE_NAME; }).map(function (k) { return caches.delete(k); }));",
+                "  }).then(function () { return self.clients.claim(); }));",
+                "});",
+                "self.addEventListener('fetch', function (e) {",
+                "  if (e.request.method !== 'GET') return;",
+                "  e.respondWith(fetch(e.request).then(function (res) {",
+                "    if (res && res.status === 200 && res.type === 'basic') {",
+                "      const cl = res.clone();",
+                "      caches.open(CACHE_NAME).then(function (c) { c.put(e.request, cl); }).catch(function () {});",
+                "    }",
+                "    return res;",
+                "  }).catch(function () { return caches.match(e.request); }));",
+                "});"
+            ].join('\n');
+
+            const readmeMd = [
+                '# धान भंडारण योजना एवं लागत कैलकुलेटर (PWA)',
+                '',
+                '## डिफ़ॉल्ट लॉगिन',
+                '- **User ID:** `admin`',
+                '- **Password:** `dhan@2026`',
+                '',
+                '## शामिल फाइलें (6)',
+                '- `index.html` — मुख्य वेब एप्लीकेशन',
+                '- `manifest.json` — मोबाइल PWA मैनिफेस्ट',
+                '- `sw.js` — ऑफलाइन सर्विस वर्कर',
+                '- `icon-192.png` व `icon-512.png` — ऐप आइकन',
+                '- `README.md` — उपयोग व होस्टिंग गाइड',
+                '',
+                '## GitHub Pages पर ऐप लाइव करने का तरीका',
+                '1. `dhan-bhandaran-github-pwa.zip` को **Extract (अनज़िप)** करें।',
+                '2. GitHub.com पर नई **Public** Repository बनाएँ (जैसे `dhan-bhandaran-app`)।',
+                '3. **Add file → Upload files** से सभी 6 फाइलें अपलोड कर **Commit changes** दबाएँ।',
+                '4. **Settings → Pages → Build and deployment** में Branch: `main` और Folder: `/ (root)` चुनकर **Save** करें।',
+                '5. 1–2 मिनट में आपका लिंक (`https://username.github.io/dhan-bhandaran-app/`) लाइव हो जाएगा।',
+                '6. मोबाइल Chrome में लिंक खोलकर **Install App / Add to Home Screen** दबाएँ।'
+            ].join('\n');
+
+            return [
+                { name: 'index.html', mime: 'text/html;charset=utf-8', data: buildCleanIndexHtml() },
+                { name: 'manifest.json', mime: 'application/manifest+json;charset=utf-8', data: manifestJson },
+                { name: 'sw.js', mime: 'application/javascript;charset=utf-8', data: swJs },
+                { name: 'icon-192.png', mime: 'image/png', data: makeAppIconPngBytes(192) },
+                { name: 'icon-512.png', mime: 'image/png', data: makeAppIconPngBytes(512) },
+                { name: 'README.md', mime: 'text/markdown;charset=utf-8', data: readmeMd }
+            ];
+        }
+
+        function downloadGitHubZip() {
+            try {
+                lastZipBundleFiles = buildGitHubBundleEntries();
+                lastZipBlob = createZipBlob(lastZipBundleFiles);
+                if (lastZipObjectUrl) URL.revokeObjectURL(lastZipObjectUrl);
+                lastZipObjectUrl = URL.createObjectURL(lastZipBlob);
+
+                const directLink = document.getElementById('directZipLink');
+                directLink.href = lastZipObjectUrl;
+                directLink.download = 'dhan-bhandaran-github-pwa.zip';
+                document.getElementById('zipSizeInfo').textContent = 'फ़ाइल साइज: ' + (lastZipBlob.size / 1024).toFixed(1) + ' KB • 6 तैयार फाइलें शामिल';
+
+                // Programmatic download attempt + keep fallback modal open with clickable link
+                const a = document.createElement('a');
+                a.href = lastZipObjectUrl;
+                a.download = 'dhan-bhandaran-github-pwa.zip';
+                document.body.appendChild(a);
+                a.click();
+                document.body.removeChild(a);
+
+                openModal('zipModal');
+                showToast('GitHub PWA ZIP तैयार हो गई!');
+            } catch (e) {
+                showToast('ZIP बनाने में त्रुटि: ' + (e && e.message ? e.message : 'पुनः प्रयास करें'));
+            }
+        }
+
+        async function shareZipFile() {
+            try {
+                if (!lastZipBundleFiles) lastZipBundleFiles = buildGitHubBundleEntries();
+                if (!lastZipBlob) lastZipBlob = createZipBlob(lastZipBundleFiles);
+                const zipFile = new File([lastZipBlob], 'dhan-bhandaran-github-pwa.zip', { type: 'application/zip' });
+                if (navigator.canShare && navigator.canShare({ files: [zipFile] })) {
+                    await navigator.share({
+                        title: 'धान भंडारण GitHub PWA ZIP',
+                        text: 'अनज़िप करके सभी 6 फ़ाइलें GitHub Repository में अपलोड करें।',
+                        files: [zipFile]
+                    });
+                    return;
+                }
+                showToast('इस ब्राउज़र में सीधा ZIP शेयर समर्थित नहीं है—नीले सेव बटन या कॉपी विकल्प का उपयोग करें।');
+            } catch (e) {
+                if (e && e.name === 'AbortError') return;
+                showToast('शेयर पूरा नहीं हुआ—सीधे डाउनलोड या कॉपी बटन आज़माएँ।');
+            }
+        }
+
+        function copySingleBundleFile(filename) {
+            try {
+                if (!lastZipBundleFiles) lastZipBundleFiles = buildGitHubBundleEntries();
+                const entry = lastZipBundleFiles.find(function (f) { return f.name === filename; });
+                if (!entry || typeof entry.data !== 'string') return;
+                const ta = document.createElement('textarea');
+                ta.value = entry.data;
+                ta.style.position = 'fixed';
+                ta.style.opacity = '0';
+                document.body.appendChild(ta);
+                ta.select();
+                const ok = document.execCommand('copy');
+                document.body.removeChild(ta);
+                showToast(ok ? filename + ' कॉपी हो गया! अब GitHub में पेस्ट करें।' : 'कॉपी नहीं हो सका, डाउनलोड बटन दबाएँ।');
+            } catch (e) {
+                showToast('कॉपी करने में समस्या आई।');
+            }
+        }
+
+        function downloadSingleBundleFile(filename) {
+            if (!lastZipBundleFiles) lastZipBundleFiles = buildGitHubBundleEntries();
+            const entry = lastZipBundleFiles.find(function (f) { return f.name === filename; });
+            if (!entry) return;
+            triggerBlobDownload(new Blob([entry.data], { type: entry.mime }), entry.name);
+            showToast(entry.name + ' डाउनलोड हो गई!');
+        }
+
+        // ============================================================
+        // 11. SAVED RECORDS & STATE PERSISTENCE
+        // ============================================================
+        function getRecords() {
+            try {
+                const raw = localStorage.getItem(KEYS.records);
+                return raw ? JSON.parse(raw) : [];
+            } catch (e) { return []; }
+        }
+        function setRecords(arr) {
+            try { localStorage.setItem(KEYS.records, JSON.stringify(arr)); } catch (e) {}
+        }
+        function captureFormSnapshot() {
+            const snap = { _layout: currentLayout, _cover: coverMode };
+            INPUT_IDS.forEach(function (id) {
+                const el = document.getElementById(id);
+                if (el) snap[id] = el.value;
+            });
+            return snap;
+        }
+        function applyFormSnapshot(snap) {
+            if (!snap) return;
+            if (snap.tarpGrade) {
+                document.getElementById('tarpGrade').value = snap.tarpGrade;
+                populateSizeGsmOptions(snap.tarpSizeGsm);
+            }
+            INPUT_IDS.forEach(function (id) {
+                const el = document.getElementById(id);
+                if (el && snap[id] !== undefined && snap[id] !== null) el.value = snap[id];
+            });
+            updateTarpModeVisibility();
+            if (snap._layout) setLayoutMode(snap._layout, true);
+            if (snap._cover) setCoverMode(snap._cover);
+            calculateAll();
+        }
+        function saveCurrentRecord() {
+            const s = state;
+            const rec = {
+                id: 'rec_' + Date.now(),
+                date: new Date().toLocaleString('hi-IN', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' }),
+                centerName: s.centerName,
+                stackCount: s.stackCount,
+                totalBags: s.totalBags,
+                totalQuintals: s.totalQuintals,
+                cementBags: s.cementBags,
+                tarpLabel: s.tarpShortTitle + ' ' + s.tarpLayerLabel,
+                grandTotal: s.grandTotalAllStacks,
+                snap: captureFormSnapshot()
+            };
+            const list = getRecords();
+            list.unshift(rec);
+            setRecords(list);
+            renderRecords();
+            showToast('रिकॉर्ड सफलतापूर्वक सेव हो गया!');
+        }
+        function loadRecord(id) {
+            const rec = getRecords().find(function (r) { return r.id === id; });
+            if (!rec) return;
+            applyFormSnapshot(rec.snap);
+            switchMobileTab('calc');
+            showToast('सेव रिकॉर्ड लोड किया गया।');
+        }
+        function deleteRecord(id) {
+            if (pendingDeleteId !== id) {
+                pendingDeleteId = id;
+                renderRecords();
+                clearTimeout(window._delTimer);
+                window._delTimer = setTimeout(function () { pendingDeleteId = null; renderRecords(); }, 4000);
+                return;
+            }
+            pendingDeleteId = null;
+            setRecords(getRecords().filter(function (r) { return r.id !== id; }));
+            renderRecords();
+            showToast('रिकॉर्ड हटाया गया।');
+        }
+        function renderRecords() {
+            const list = getRecords();
+            document.getElementById('recordsHeaderCount').textContent = list.length;
+            document.getElementById('mobRecCount').textContent = list.length;
+            document.getElementById('deskRecCount').textContent = list.length;
+            const totBar = document.getElementById('recordsTotalsBar');
+            const box = document.getElementById('recordsList');
+            if (!list.length) {
+                totBar.classList.add('hidden');
+                box.innerHTML = '<div class="text-center text-xs font-semibold text-slate-500 py-8">अभी कोई रिकॉर्ड सेव नहीं है। ऊपर <strong>💾 सेव</strong> बटन से गणना सुरक्षित करें।</div>';
+                return;
+            }
+            let sumBags = 0, sumQtl = 0, sumCost = 0;
+            list.forEach(function (r) {
+                sumBags += (r.totalBags || 0) * (r.stackCount || 1);
+                sumQtl += (r.totalQuintals || 0) * (r.stackCount || 1);
+                sumCost += (r.grandTotal || 0);
+            });
+            totBar.classList.remove('hidden');
+            totBar.innerHTML = '<span>कुल ' + list.length + ' रिकॉर्ड</span><span>धान: ' + fmtIN(sumBags) + ' बोरी (' + fmtIN(sumQtl, 1) + ' क्विं.)</span><span class="text-[#144518] font-black">संयुक्त योग: ' + fmtINR(sumCost) + '</span>';
+
+            box.innerHTML = list.map(function (r) {
+                const isDel = pendingDeleteId === r.id;
+                return '<div class="border border-slate-200 rounded-2xl p-3 bg-slate-50 flex flex-wrap items-center justify-between gap-2">' +
+                    '<div class="min-w-0">' +
+                        '<div class="text-xs font-black text-slate-900 truncate">' + escHtml(r.centerName || 'भंडारण योजना') + ' <span class="text-[10px] font-bold text-slate-500">(' + escHtml(r.date) + ')</span></div>' +
+                        '<div class="text-[11px] font-semibold text-slate-600 mt-0.5">' +
+                            (r.stackCount || 1) + ' स्टैक • ' + fmtIN((r.totalBags || 0) * (r.stackCount || 1)) + ' बोरी (' + fmtIN((r.totalQuintals || 0) * (r.stackCount || 1), 1) + ' क्विं.) • ' + escHtml(r.tarpLabel || '') +
+                        '</div>' +
+                    '</div>' +
+                    '<div class="flex items-center gap-1.5">' +
+                        '<span class="text-sm font-black text-[#144518] mr-1">' + fmtINR(r.grandTotal) + '</span>' +
+                        '<button type="button" onclick="loadRecord(\'' + r.id + '\')" class="bg-blue-600 text-white text-[11px] font-bold px-2.5 py-1.5 rounded-lg">लोड</button>' +
+                        '<button type="button" onclick="deleteRecord(\'' + r.id + '\')" class="' + (isDel ? 'bg-red-600 text-white' : 'bg-red-50 text-red-700 border border-red-200') + ' text-[11px] font-bold px-2.5 py-1.5 rounded-lg">' + (isDel ? 'पक्का हटाएँ?' : '🗑️') + '</button>' +
+                    '</div>' +
+                '</div>';
+            }).join('');
+        }
+
+        function saveState() {
+            try { localStorage.setItem(KEYS.state, JSON.stringify(captureFormSnapshot())); } catch (e) {}
+        }
+        function loadInitialData() {
+            try {
+                const rr = localStorage.getItem(KEYS.rates);
+                if (rr) {
+                    const parsed = JSON.parse(rr);
+                    if (Array.isArray(parsed) && parsed.length === DEFAULT_TARP_RATES.length) tarpRates = parsed;
+                }
+            } catch (e) {}
+            populateSizeGsmOptions('P-60x60-150');
+            syncSelectedTarpInputs();
+
+            try {
+                const raw = localStorage.getItem(KEYS.state);
+                if (raw) {
+                    applyFormSnapshot(JSON.parse(raw));
+                    return;
+                }
+            } catch (e) {}
+            updateTarpModeVisibility();
+            calculateAll();
+        }
+        function resetDefaults() {
+            const defs = {
+                centerName: '', standingBags: 12, layingBags: 8, totalLayers: 15, totalRows: 10,
+                paddyBagWeight: 40, layerHeightFt: 1.0, stackCount: 1,
+                hamalRateMode: 'per_bag', hamalRateInput: 3,
+                cementBags: 400, bhusaPerBagKg: 5, bhusaRatePerTon: 4000, cementBagCostRate: 0,
+                bhusaFillMode: 'per_bag', bhusaFillRateInput: 5,
+                transportMode: 'lumpsum', transportCostInput: 2500,
+                stackLengthFt: 40, stackWidthFt: 30, tarpMarginFt: 2, miscCostInput: 0,
+                tarpCalcMode: 'sheet', tarpQty: 1, tarpGrade: 'PREMIUM', tarpLayerType: 'hdpe',
+                tarpManualRate: 2.0
+            };
+            Object.keys(defs).forEach(function (id) {
+                const el = document.getElementById(id);
+                if (el) el.value = defs[id];
+            });
+            populateSizeGsmOptions('P-60x60-150');
+            syncSelectedTarpInputs();
+            updateTarpModeVisibility();
+            setCoverMode('top_drape');
+            calculateAll();
+            showToast('सभी मान डिफ़ॉल्ट (3,000 बोरी, 1,200 क्विं., ₹32,284) पर रीसेट हो गए।');
+        }
+
+        function initEnterNavigation() {
+            const nums = Array.from(document.querySelectorAll('#inputsContainer input[type="number"]'));
+            nums.forEach(function (inp, idx) {
+                inp.addEventListener('keydown', function (e) {
+                    if (e.key === 'Enter') {
+                        e.preventDefault();
+                        const nxt = nums[(idx + 1) % nums.length];
+                        if (nxt) { nxt.focus(); nxt.select(); }
+                    }
+                });
+                inp.addEventListener('focus', function () { try { inp.select(); } catch (e) {} });
+            });
+        }
+
+        // ============================================================
+        // 12. BOOTSTRAP ON PAGE LOAD
+        // ============================================================
+        window.addEventListener('DOMContentLoaded', function () {
+            try {
+                const instBtn = document.getElementById('installAppBtn');
+                if (instBtn) {
+                    instBtn.addEventListener('click', async function () {
+                        if (!deferredInstallPrompt) return;
+                        deferredInstallPrompt.prompt();
+                        await deferredInstallPrompt.userChoice;
+                        deferredInstallPrompt = null;
+                        instBtn.classList.add('hidden');
+                    });
+                }
+                initEnterNavigation();
+                loadInitialData();
+                renderRecords();
+                checkExistingSession();
+                if (document.fonts && document.fonts.ready) {
+                    document.fonts.ready.then(function () { drawInfographicPoster(); });
+                }
+            } catch (e) {}
+        });
+    </script>
+
+<span id="PING_IFRAME_FORM_DETECTION" style="display: none;"></span></body></html>
